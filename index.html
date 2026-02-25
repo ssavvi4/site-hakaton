@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Окулус-Фельдшер · Кликабельный прототип</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ЭКРАН АВТОРИЗАЦИИ -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i class="fas fa-eye"></i>
+                <span>Окулус<span class="highlight">Фельдшер</span></span>
+            </div>
+            <h2 data-i18n="login.title">Вход в систему подготовки</h2>
+            <div class="role-selector">
+                <button class="role-btn active" data-role="feldsher" data-i18n="login.role.feldsher">Районный офтальмолог</button>
+                <button class="role-btn" data-role="surgeon" data-i18n="login.role.surgeon">Хирург (куратор)</button>
+                <button class="role-btn" data-role="patient" data-i18n="login.role.patient">Пациент</button>
+            </div>
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
+                    <label data-i18n="login.username">Логин</label>
+                    <input type="text" id="username" placeholder="Введите логин" value="feldsher.ivanov">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="login.password">Пароль</label>
+                    <input type="password" id="password" placeholder="Введите пароль" value="password">
+                </div>
+                <button type="submit" class="auth-btn" data-i18n="login.button">Войти <i class="fas fa-arrow-right"></i></button>
+            </form>
+            <p class="auth-hint" data-i18n="login.hint">* Демо-доступ: нажмите Войти</p>
+        </div>
+    </div>
+ 
+    <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+    <div class="main-app hidden" id="mainApp">
+        <!-- Шапка -->
+        <header class="main-header">
+            <div class="header-left">
+                <div class="logo-small">
+                    <i class="fas fa-eye"></i>
+                    <span data-i18n="app.title">Окулус-Фельдшер</span>
+                </div>
+                <div class="role-indicator" id="roleIndicator">
+                    <i class="fas fa-user-md"></i>
+                    <span>Районный офтальмолог</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <!-- КНОПКА ЯЗЫКА -->
+                <div class="language-selector">
+                    <button class="lang-btn" id="langBtn" title="Выберите язык">
+                        <i class="fas fa-globe"></i>
+                        <span class="lang-current">РУ</span>
+                    </button>
+                    <div class="lang-dropdown hidden" id="langDropdown">
+                        <button class="lang-option" data-lang="ru">
+                            <span class="lang-flag">🇷🇺</span>
+                            <span class="lang-name">Русский</span>
+                        </button>
+                        <button class="lang-option" data-lang="sah">
+                            <span class="lang-flag">🇷🇺</span>
+                            <span class="lang-name">Саха тыла</span>
+                        </button>
+                        <button class="lang-option" data-lang="en">
+                            <span class="lang-flag">🇬🇧</span>
+                            <span class="lang-name">English</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- КНОПКА ДОСТУПНОСТИ -->
+                <div class="accessibility-menu">
+                    <button class="vision-btn" id="visionBtn" title="Настройки доступности">
+                        <i class="fas fa-universal-access"></i>
+                    </button>
+                    <div class="accessibility-dropdown hidden" id="accessibilityDropdown">
+                        <div class="accessibility-header">
+                            <i class="fas fa-universal-access"></i>
+                            <span data-i18n="accessibility.title">Настройки доступности</span>
+                        </div>
+                        <div class="accessibility-option">
+                            <label class="switch-label">
+                                <span data-i18n="accessibility.highContrast">Высокий контраст</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="highContrastToggle">
+                                    <span class="slider round"></span>
+                                </label>
+                            </label>
+                        </div>
+                        <div class="accessibility-option">
+                            <label class="switch-label">
+                                <span data-i18n="accessibility.largeText">Крупный текст</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="largeTextToggle">
+                                    <span class="slider round"></span>
+                                </label>
+                            </label>
+                        </div>
+                        <div class="accessibility-option">
+                            <label class="switch-label">
+                                <span data-i18n="accessibility.daltonism">Режим для дальтоников</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="daltonismToggle">
+                                    <span class="slider round"></span>
+                                </label>
+                            </label>
+                        </div>
+                        <div class="accessibility-option">
+                            <label class="switch-label">
+                                <span data-i18n="accessibility.voiceover">Озвучивание</span>
+                                <label class="switch">
+                                    <input type="checkbox" id="voiceoverToggle">
+                                    <span class="slider round"></span>
+                                </label>
+                            </label>
+                        </div>
+                        <div class="accessibility-presets">
+                            <button class="preset-btn" id="protanopiaPreset" data-i18n="accessibility.protanopia">Протанопия</button>
+                            <button class="preset-btn" id="deuteranopiaPreset" data-i18n="accessibility.deuteranopia">Дейтеранопия</button>
+                            <button class="preset-btn" id="tritanopiaPreset" data-i18n="accessibility.tritanopia">Тританопия</button>
+                            <button class="preset-btn" id="resetAccessibility" data-i18n="accessibility.reset">Сброс</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- КНОПКИ УПРАВЛЕНИЯ -->
+                <button class="sync-btn" id="syncBtn" title="Синхронизировать">
+                    <i class="fas fa-sync"></i>
+                    <span class="sync-badge hidden" id="syncBadge">0</span>
+                </button>
+                <button class="header-icon" id="logoutBtn" title="Выйти">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </header>
+ 
+        <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+        <div class="app-layout">
+            <!-- Боковое меню -->
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <a href="#" class="nav-item active" data-page="dashboard">
+                        <i class="fas fa-chart-pie"></i>
+                        <span data-i18n="nav.patients">Пациенты</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="checklist">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span data-i18n="nav.checklist">Чек-лист</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="iol-calc">
+                        <i class="fas fa-calculator"></i>
+                        <span data-i18n="nav.iol">Калькулятор ИОЛ</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="uploads">
+                        <i class="fas fa-images"></i>
+                        <span data-i18n="nav.media">Медиатека</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="appointment">
+                        <i class="fas fa-calendar-check"></i>
+                        <span data-i18n="nav.appointment">Запись на прием</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="blog">
+                        <i class="fas fa-newspaper"></i>
+                        <span data-i18n="nav.blog">Блог/Новости</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="surgeon" id="surgeonMenu" style="display: none;">
+                        <i class="fas fa-user-md"></i>
+                        <span data-i18n="nav.moderation">Модерация</span>
+                    </a>
+                    <a href="#" class="nav-item" data-page="patient-view" id="patientMenu" style="display: none;">
+                        <i class="fas fa-user"></i>
+                        <span data-i18n="nav.status">Мой статус</span>
+                    </a>
+                </nav>
+                <div class="offline-status" id="offlineStatus">
+                    <i class="fas fa-wifi"></i>
+                    <span data-i18n="status.online">Работа офлайн</span>
+                </div>
+            </aside>
+ 
+            <!-- Контент -->
+            <main class="content" id="content"></main>
+        </div>
+    </div>
+ 
+    <!-- ШАБЛОНЫ СТРАНИЦ -->
+    
+    <!-- Дашборд -->
+    <template id="dashboard-template">
+        <div class="page dashboard-page">
+            <div class="page-header">
+                <h1 data-i18n="dashboard.title">Мои пациенты</h1>
+                <button class="btn-primary" id="addPatientBtn">
+                    <i class="fas fa-plus"></i> <span data-i18n="dashboard.addPatient">Добавить пациента</span>
+                </button>
+            </div>
+            
+            <div class="status-info">
+                <div class="status-item">
+                    <span class="status-dot red"></span>
+                    <span class="status-desc" data-i18n="dashboard.status.red">Красный - Срочная подготовка, требуется немедленное вмешательство</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot yellow"></span>
+                    <span class="status-desc" data-i18n="dashboard.status.yellow">Желтый - Плановая подготовка, ожидание анализов</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot green"></span>
+                    <span class="status-desc" data-i18n="dashboard.status.green">Зеленый - Полностью готов к операции</span>
+                </div>
+            </div>
+            
+            <div class="status-filter">
+                <button class="filter-btn active" data-filter="all" data-i18n="dashboard.filter.all">Все</button>
+                <button class="filter-btn red" data-filter="red" data-i18n="dashboard.filter.red">Красный</button>
+                <button class="filter-btn yellow" data-filter="yellow" data-i18n="dashboard.filter.yellow">Желтый</button>
+                <button class="filter-btn green" data-filter="green" data-i18n="dashboard.filter.green">Зеленый</button>
+            </div>
+ 
+            <div class="patients-list" id="patientsList"></div>
+ 
+            <div class="offline-queue hidden" id="offlineQueue">
+                <i class="fas fa-clock"></i>
+                <span data-i18n="dashboard.offline.waiting">Ожидают отправки: <span id="queueCount">0</span></span>
+                <button class="btn-small" id="forceSync" data-i18n="dashboard.offline.send">Отправить</button>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Чек-лист -->
+    <template id="checklist-template">
+        <div class="page checklist-page">
+            <div class="page-header">
+                <h1 data-i18n="checklist.title">Чек-лист подготовки к операции</h1>
+                <select id="patientSelect" class="patient-select">
+                    <option value="" data-i18n="checklist.selectPatient">— Выберите пациента —</option>
+                </select>
+            </div>
+ 
+            <div class="patient-data-card" id="patientDataCard">
+                <h3><i class="fas fa-id-card"></i> <span data-i18n="checklist.patientData">Данные пациента</span></h3>
+                <div class="patient-data-grid">
+                    <div class="data-field">
+                        <label data-i18n="checklist.snils">СНИЛС</label>
+                        <input type="text" id="patientSnils" placeholder="000-000-000 00">
+                    </div>
+                    <div class="data-field">
+                        <label data-i18n="checklist.passport">Паспорт</label>
+                        <input type="text" id="patientPassport" placeholder="0000 000000">
+                    </div>
+                    <div class="data-field">
+                        <label data-i18n="checklist.age">Возраст</label>
+                        <input type="number" id="patientAge" placeholder="лет">
+                    </div>
+                    <div class="data-field">
+                        <label data-i18n="checklist.birthDate">Дата рождения</label>
+                        <input type="date" id="patientBirthDate">
+                    </div>
+                    <div class="data-field">
+                        <label data-i18n="checklist.policy">Полис</label>
+                        <input type="text" id="patientPolicy" placeholder="номер полиса">
+                    </div>
+                    <div class="data-field">
+                        <label data-i18n="checklist.diagnosis">Диагноз</label>
+                        <input type="text" id="patientDiagnosis" placeholder="диагноз">
+                    </div>
+                </div>
+            </div>
+ 
+            <div class="checklist-container">
+                <h3><i class="fas fa-clipboard-check"></i> <span data-i18n="checklist.requiredTests">Необходимые анализы и исследования</span></h3>
+                <div class="checklist-progress">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+                <div class="checklist-items" id="checklistItems"></div>
+                
+                <div class="checklist-actions">
+                    <button class="btn-primary" id="saveChecklist" disabled>
+                        <i class="fas fa-save"></i> <span data-i18n="checklist.save">Сохранить и отправить</span>
+                    </button>
+                    <button class="btn-secondary" id="printChecklist">
+                        <i class="fas fa-print"></i> <span data-i18n="checklist.print">Распечатать</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="checklist-note">
+                <i class="fas fa-info-circle"></i>
+                <span data-i18n="checklist.note">После сохранения пациент получит уведомление о необходимых анализах</span>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Калькулятор ИОЛ -->
+    <template id="iolcalc-template">
+        <div class="page iol-page">
+            <h1 data-i18n="iol.title">Калькулятор ИОЛ</h1>
+            <div class="iol-container">
+                <div class="iol-inputs">
+                    <h3 data-i18n="iol.eyeParams">Параметры глаза</h3>
+                    <div class="form-group">
+                        <label>K1 (D)</label>
+                        <input type="number" step="0.01" id="k1" value="43.5">
+                    </div>
+                    <div class="form-group">
+                        <label>K2 (D)</label>
+                        <input type="number" step="0.01" id="k2" value="44.2">
+                    </div>
+                    <div class="form-group">
+                        <label>ACD (мм)</label>
+                        <input type="number" step="0.01" id="acd" value="3.2">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="iol.axial">Осевая длина (мм)</label>
+                        <input type="number" step="0.01" id="axial" value="23.5">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="iol.target">Целевая рефракция (D)</label>
+                        <input type="number" step="0.25" id="target" value="0.0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="iol.formula">Формула расчета</label>
+                        <select id="iolFormula" class="formula-select">
+                            <option value="srkt">SRK/T</option>
+                            <option value="holladay">Holladay 2</option>
+                            <option value="haigis">Haigis</option>
+                            <option value="barrett">Barrett Universal II</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" id="calcIOL" data-i18n="iol.calculate">Рассчитать</button>
+                </div>
+                <div class="iol-results" id="iolResults">
+                    <h3 data-i18n="iol.results">Результаты расчета</h3>
+                    <div class="iol-chart" id="iolChart"></div>
+                </div>
+            </div>
+            <div class="iol-info">
+                <i class="fas fa-info-circle"></i>
+                <span data-i18n="iol.info">Рекомендуемая ИОЛ выделена зеленым цветом</span>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Загрузка файлов -->
+    <template id="uploads-template">
+        <div class="page uploads-page">
+            <h1 data-i18n="uploads.title">Загрузка исследований</h1>
+            <div class="uploads-container">
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p data-i18n="uploads.dragDrop">Перетащите файлы или нажмите для выбора</p>
+                    <input type="file" multiple id="fileInput" accept="image/*,.pdf,.dcm" style="display: none;">
+                </div>
+                <div class="upload-list" id="uploadList"></div>
+                <p class="upload-hint" data-i18n="uploads.hint">* Поддерживаются форматы: JPG, PNG, PDF, DICOM</p>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Запись на прием -->
+    <template id="appointment-template">
+        <div class="page appointment-page">
+            <div class="page-header">
+                <h1 data-i18n="appointment.title">Запись на прием к специалисту</h1>
+                <div class="appointment-filters">
+                    <select id="specialtyFilter" class="filter-select">
+                        <option value="all" data-i18n="appointment.allSpecialties">Все специалисты</option>
+                        <option value="ophthalmologist" data-i18n="appointment.ophthalmologist">Офтальмолог</option>
+                        <option value="surgeon" data-i18n="appointment.surgeon">Хирург</option>
+                        <option value="therapist" data-i18n="appointment.therapist">Терапевт</option>
+                        <option value="diagnostician" data-i18n="appointment.diagnostician">Диагност</option>
+                    </select>
+                    <select id="dateFilter" class="filter-select">
+                        <option value="today" data-i18n="appointment.today">Сегодня</option>
+                        <option value="tomorrow" data-i18n="appointment.tomorrow">Завтра</option>
+                        <option value="week" data-i18n="appointment.thisWeek">Эта неделя</option>
+                        <option value="nextWeek" data-i18n="appointment.nextWeek">Следующая неделя</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="specialists-grid" id="specialistsList"></div>
+            
+            <div class="modal hidden" id="appointmentModal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 data-i18n="appointment.bookTitle">Запись на прием</h2>
+                        <button class="modal-close" id="closeModalBtn">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="selected-specialist" id="selectedSpecialistInfo"></div>
+                        <div class="time-slots" id="timeSlots"></div>
+                        <div class="appointment-form">
+                            <h3 data-i18n="appointment.patientInfo">Информация о пациенте</h3>
+                            <input type="text" id="appointmentPatientName" placeholder="ФИО" value="Иванов Иван Иванович">
+                            <input type="text" id="appointmentPatientPhone" placeholder="Телефон" value="+7 (999) 123-45-67">
+                            <select id="appointmentReason">
+                                <option value="checkup" data-i18n="appointment.reason.checkup">Профилактический осмотр</option>
+                                <option value="complaint" data-i18n="appointment.reason.complaint">Жалобы на зрение</option>
+                                <option value="followup" data-i18n="appointment.reason.followup">Контрольный осмотр</option>
+                                <option value="results" data-i18n="appointment.reason.results">Результаты анализов</option>
+                            </select>
+                            <textarea id="appointmentNotes" placeholder="Дополнительные пожелания..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="cancelAppointmentBtn" data-i18n="appointment.cancel">Отмена</button>
+                        <button class="btn-primary" id="confirmAppointmentBtn" data-i18n="appointment.confirm">Подтвердить запись</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Блог/Новости -->
+    <template id="blog-template">
+        <div class="page blog-page">
+            <div class="page-header">
+                <h1 data-i18n="blog.title">Блог и новости</h1>
+                <div class="blog-tabs">
+                    <button class="tab-btn active" data-tab="life" data-i18n="blog.tab.life">Для жизни</button>
+                    <button class="tab-btn" data-tab="professional" data-i18n="blog.tab.professional">Профсообщество</button>
+                </div>
+            </div>
+            
+            <div class="blog-filters">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="blogSearch" placeholder="Поиск по статьям...">
+                </div>
+                <select id="blogSort" class="sort-select">
+                    <option value="newest" data-i18n="blog.sort.newest">Сначала новые</option>
+                    <option value="popular" data-i18n="blog.sort.popular">Самые популярные</option>
+                </select>
+            </div>
+            
+            <div class="blog-feed" id="blogFeed"></div>
+            
+            <div class="load-more">
+                <button class="btn-secondary" id="loadMoreBtn" data-i18n="blog.loadMore">Загрузить еще</button>
+            </div>
+            
+            <div class="modal hidden" id="articleModal">
+                <div class="modal-content article-modal">
+                    <div class="modal-header">
+                        <h2 id="articleTitle"></h2>
+                        <button class="modal-close" id="closeArticleBtn">&times;</button>
+                    </div>
+                    <div class="modal-body article-content" id="articleContent"></div>
+                    <div class="modal-footer">
+                        <button class="btn-secondary" id="closeArticleFooterBtn" data-i18n="blog.close">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- Модерация -->
+    <template id="surgeon-template">
+        <div class="page surgeon-page">
+            <h1 data-i18n="surgeon.title">Модерация пациентов</h1>
+            <div class="moderation-filters">
+                <select id="moderationStatus" class="filter-select">
+                    <option value="all" data-i18n="surgeon.filter.all">Все заявки</option>
+                    <option value="pending" data-i18n="surgeon.filter.pending">Ожидают проверки</option>
+                    <option value="approved" data-i18n="surgeon.filter.approved">Одобренные</option>
+                    <option value="rejected" data-i18n="surgeon.filter.rejected">Отклоненные</option>
+                </select>
+            </div>
+            <div class="moderation-list" id="moderationList"></div>
+        </div>
+    </template>
+ 
+    <!-- Просмотр пациента -->
+    <template id="patient-view-template">
+        <div class="page patient-page">
+            <h1 data-i18n="patient.title">Статус подготовки к операции</h1>
+            <div class="patient-status-card">
+                <div class="patient-info-summary">
+                    <h2>Иванов Иван Иванович</h2>
+                    <p><i class="fas fa-id-card"></i> СНИЛС: 123-456-789 00</p>
+                    <p><i class="fas fa-calendar-alt"></i> Дата рождения: 15.03.1960 (65 лет)</p>
+                </div>
+                
+                <div class="status-steps">
+                    <div class="step completed" id="step1">
+                        <div class="step-icon"><i class="fas fa-check"></i></div>
+                        <div class="step-info">
+                            <h3 data-i18n="patient.step1">Назначение анализов</h3>
+                            <p><span data-i18n="patient.step1.date">Назначено</span> 10.03.2025</p>
+                        </div>
+                    </div>
+                    <div class="step active" id="step2">
+                        <div class="step-icon"><i class="fas fa-clock"></i></div>
+                        <div class="step-info">
+                            <h3 data-i18n="patient.step2">Сдача анализов</h3>
+                            <p data-i18n="patient.step2.status">Ожидается сдача: 8 из 12 анализов</p>
+                        </div>
+                    </div>
+                    <div class="step pending" id="step3">
+                        <div class="step-icon"><i class="fas fa-microscope"></i></div>
+                        <div class="step-info">
+                            <h3 data-i18n="patient.step3">Проверка хирургом</h3>
+                            <p data-i18n="patient.step3.status">Ожидает результатов анализов</p>
+                        </div>
+                    </div>
+                    <div class="step pending" id="step4">
+                        <div class="step-icon"><i class="fas fa-calendar-check"></i></div>
+                        <div class="step-info">
+                            <h3 data-i18n="patient.step4">Назначение даты операции</h3>
+                            <p data-i18n="patient.step4.status">Будет назначена после проверки</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="patient-tests" id="patientTests">
+                    <h3><i class="fas fa-flask"></i> <span data-i18n="patient.requiredTests">Назначенные анализы</span></h3>
+                    <div class="tests-list" id="testsList"></div>
+                </div>
+                
+                <div class="patient-message" id="patientMessage">
+                    <i class="fas fa-info-circle"></i>
+                    <span data-i18n="patient.nextVisit">Следующий визит: сдача крови 25.03.2025 в 09:00</span>
+                </div>
+            </div>
+        </div>
+    </template>
+ 
+    <!-- ВИДЖЕТ ПОДДЕРЖКИ -->
+    <div class="support-widget">
+        <button class="support-button" id="supportBtn" title="Служба поддержки">
+            <i class="fas fa-headset"></i>
+        </button>
+    </div>
+    
+    <!-- Окно поддержки -->
+    <div class="support-window hidden" id="supportWindow">
+        <div class="support-header">
+            <h3 data-i18n="support.title">Служба поддержки</h3>
+            <button class="close-support" id="closeSupportBtn">&times;</button>
+        </div>
+        <div class="support-body">
+            <div class="support-messages" id="supportMessages">
+                <div class="message support">
+                    <div class="message-text" data-i18n="support.welcome">Здравствуйте! Чем я могу вам помочь?</div>
+                    <div class="message-time">только что</div>
+                </div>
+            </div>
+            <div class="support-input">
+                <input type="text" id="supportInput" placeholder="Введите сообщение...">
+                <button id="sendSupportMsg"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <div class="support-footer">
+            <a href="tel:+78001234567"><i class="fas fa-phone"></i> 8-800-123-45-67</a>
+            <a href="mailto:support@oculus.ru"><i class="fas fa-envelope"></i> support@oculus.ru</a>
+        </div>
+    </div>
+ 
+    <script src="js/javascript.js"></script>
+</body>
+</html>
