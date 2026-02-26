@@ -1,14 +1,47 @@
+/**
+ * EyeRoute - Офтальмологическая информационная система
+ * Основной файл JavaScript с полной функциональностью
+ * 
+ * ========== СОДЕРЖАНИЕ ==========
+ * 1. Глобальные переменные и настройки
+ * 2. Словарь переводов (3 языка)
+ * 3. Функции перевода и доступности
+ * 4. Инициализация приложения
+ * 5. Управление ролями и доступом
+ * 6. Загрузка страниц
+ * 7. Функции для каждой страницы
+ *    - Дашборд (пациенты)
+ *    - Чек-лист с калькулятором ИОЛ
+ *    - Загрузка файлов
+ *    - Запись на прием
+ *    - Блог с аватарками
+ *    - Модерация с детальным чек-листом
+ *    - Просмотр пациента
+ * 8. Синхронизация и уведомления
+ * ================================
+ */
+
+// Ждем полной загрузки DOM перед инициализацией
 document.addEventListener('DOMContentLoaded', function() {
-    // Элементы DOM
+    
+    // ========== 1. ПОЛУЧЕНИЕ ЭЛЕМЕНТОВ DOM ==========
+    
+    // Элементы экрана авторизации
     const authScreen = document.getElementById('authScreen');
     const mainApp = document.getElementById('mainApp');
     const loginForm = document.getElementById('loginForm');
     const roleButtons = document.querySelectorAll('.role-btn');
+    
+    // Элементы шапки
     const roleIndicator = document.getElementById('roleIndicator');
     const logoutBtn = document.getElementById('logoutBtn');
+    
+    // Элементы синхронизации
     const syncBtn = document.getElementById('syncBtn');
     const syncBadge = document.getElementById('syncBadge');
     const offlineStatus = document.getElementById('offlineStatus');
+    
+    // Элементы контента и навигации
     const content = document.getElementById('content');
     const navItems = document.querySelectorAll('.nav-item');
     const surgeonMenu = document.getElementById('surgeonMenu');
@@ -27,6 +60,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const largeTextToggle = document.getElementById('largeTextToggle');
     const daltonismToggle = document.getElementById('daltonismToggle');
     const voiceoverToggle = document.getElementById('voiceoverToggle');
+    
+    // Кнопки пресетов для дальтоников
     const protanopiaPreset = document.getElementById('protanopiaPreset');
     const deuteranopiaPreset = document.getElementById('deuteranopiaPreset');
     const tritanopiaPreset = document.getElementById('tritanopiaPreset');
@@ -40,20 +75,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const sendSupportMsg = document.getElementById('sendSupportMsg');
     const supportMessages = document.getElementById('supportMessages');
     
-    // Текущие настройки
-    let currentRole = 'feldsher';
-    let isOnline = navigator.onLine;
-    let syncQueue = [];
-    let currentLang = 'ru';
-    let speechSynth = window.speechSynthesis;
+    // ========== 2. ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ==========
     
-    // Хранилище данных
+    let currentRole = 'feldsher';           // Текущая роль (feldsher, surgeon, patient)
+    let isOnline = navigator.onLine;         // Статус подключения к интернету
+    let syncQueue = [];                      // Очередь данных для синхронизации
+    let currentLang = 'ru';                   // Текущий язык (ru, sah, en)
+    let speechSynth = window.speechSynthesis; // API для озвучивания текста
+    
+    // Данные пациентов (временное хранилище)
     let patients = [
         { 
             id: 1, 
             name: 'Иванов Иван Иванович', 
             age: 65, 
-            status: 'red', 
+            status: 'red',
             diagnosis: 'Катаракта обоих глаз',
             snils: '123-456-789 00',
             passport: '4500 123456',
@@ -77,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: 2, 
             name: 'Петров Петр Петрович', 
             age: 72, 
-            status: 'yellow', 
+            status: 'yellow',
             diagnosis: 'Начальная катаракта',
             snils: '234-567-890 11',
             passport: '4600 234567',
@@ -101,7 +137,7 @@ document.addEventListener('DOMContentLoaded', function() {
             id: 3, 
             name: 'Сидорова Мария Ивановна', 
             age: 58, 
-            status: 'green', 
+            status: 'green',
             diagnosis: 'Послеоперационный период',
             snils: '345-678-901 22',
             passport: '4700 345678',
@@ -123,16 +159,122 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     ];
     
-    let nextPatientId = 4;
+    let nextPatientId = 4; // Следующий ID для нового пациента
     
-    // Полный словарь переводов
+    // Данные авторов для блога
+    const authors = {
+        1: { 
+            name: 'Анна Смирнова', 
+            avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
+            bio: 'Врач-офтальмолог, стаж 12 лет',
+            articles: 24,
+            followers: 1250
+        },
+        2: { 
+            name: 'Елена Петрова', 
+            avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
+            bio: 'Диетолог, эксперт по здоровому питанию',
+            articles: 18,
+            followers: 890
+        },
+        3: { 
+            name: 'Мария Иванова', 
+            avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
+            bio: 'Инструктор по гимнастике для глаз',
+            articles: 15,
+            followers: 670
+        },
+        4: { 
+            name: 'Дмитрий Соколов', 
+            avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+            bio: 'Хирург-офтальмолог, профессор',
+            articles: 32,
+            followers: 2100
+        },
+        5: { 
+            name: 'Екатерина Волкова', 
+            avatar: 'https://randomuser.me/api/portraits/women/17.jpg',
+            bio: 'Медицинский журналист',
+            articles: 27,
+            followers: 1560
+        }
+    };
+    
+    // Данные статей для блога
+    const articles = [
+        { 
+            id: 1, 
+            tab: 'life', 
+            titleKey: 'blog.article1.title', 
+            excerptKey: 'blog.article1.excerpt', 
+            image: 'https://images.unsplash.com/photo-1587613865763-4b8b0d19e8ab?w=400', 
+            date: '2025-03-15', 
+            views: 1245, 
+            likes: 87,
+            authorId: 1,
+            comments: 23
+        },
+        { 
+            id: 2, 
+            tab: 'life', 
+            titleKey: 'blog.article2.title', 
+            excerptKey: 'blog.article2.excerpt', 
+            image: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400', 
+            date: '2025-03-12', 
+            views: 987, 
+            likes: 56,
+            authorId: 2,
+            comments: 12
+        },
+        { 
+            id: 3, 
+            tab: 'life', 
+            titleKey: 'blog.article3.title', 
+            excerptKey: 'blog.article3.excerpt', 
+            image: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400', 
+            date: '2025-03-10', 
+            views: 2134, 
+            likes: 156,
+            authorId: 3,
+            comments: 45
+        },
+        { 
+            id: 4, 
+            tab: 'professional', 
+            titleKey: 'blog.article4.title', 
+            excerptKey: 'blog.article4.excerpt', 
+            image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=400', 
+            date: '2025-03-14', 
+            views: 892, 
+            likes: 67,
+            authorId: 4,
+            comments: 34
+        },
+        { 
+            id: 5, 
+            tab: 'professional', 
+            titleKey: 'blog.article5.title', 
+            excerptKey: 'blog.article5.excerpt', 
+            image: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400', 
+            date: '2025-03-11', 
+            views: 745, 
+            likes: 45,
+            authorId: 5,
+            comments: 18
+        }
+    ];
+    
+    // ========== 3. СЛОВАРЬ ПЕРЕВОДОВ ==========
+    // Полная система локализации на 3 языка
+    // Каждый ключ соответствует атрибуту data-i18n в HTML
+    
     const translations = {
+        // ===== РУССКИЙ ЯЗЫК =====
         ru: {
-            // Общие
-            'app.title': 'Окулус-Фельдшер',
+            // Общие элементы приложения
+            'app.title': 'EyeRoute',
             'nav.patients': 'Пациенты',
             'nav.checklist': 'Чек-лист',
-            'nav.iol': 'Калькулятор ИОЛ',
             'nav.media': 'Медиатека',
             'nav.appointment': 'Запись на прием',
             'nav.blog': 'Блог/Новости',
@@ -141,8 +283,8 @@ document.addEventListener('DOMContentLoaded', function() {
             'status.online': 'Работа офлайн',
             'status.online.active': 'Работа онлайн',
             
-            // Авторизация
-            'login.title': 'Вход в систему подготовки',
+            // Экран авторизации
+            'login.title': 'Вход в систему EyeRoute',
             'login.role.feldsher': 'Районный офтальмолог',
             'login.role.surgeon': 'Хирург (куратор)',
             'login.role.patient': 'Пациент',
@@ -151,7 +293,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'login.button': 'Войти',
             'login.hint': '* Демо-доступ: нажмите Войти',
             
-            // Доступность
+            // Настройки доступности
             'accessibility.title': 'Настройки доступности',
             'accessibility.highContrast': 'Высокий контраст',
             'accessibility.largeText': 'Крупный текст',
@@ -162,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'accessibility.tritanopia': 'Тританопия',
             'accessibility.reset': 'Сброс',
             
-            // Дашборд
+            // Дашборд (список пациентов)
             'dashboard.title': 'Мои пациенты',
             'dashboard.addPatient': 'Добавить пациента',
             'dashboard.status.red': 'Красный - Срочная подготовка, требуется немедленное вмешательство',
@@ -176,9 +318,8 @@ document.addEventListener('DOMContentLoaded', function() {
             'dashboard.offline.send': 'Отправить',
             'dashboard.no.patients': 'Нет пациентов',
             'dashboard.patient.added': 'Пациент успешно добавлен',
-            'dashboard.patient.add.error': 'Ошибка при добавлении пациента',
             
-            // Чек-лист
+            // Чек-лист подготовки
             'checklist.title': 'Чек-лист подготовки к операции',
             'checklist.selectPatient': '— Выберите пациента —',
             'checklist.patientData': 'Данные пациента',
@@ -207,23 +348,22 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Калькулятор ИОЛ
             'iol.title': 'Калькулятор ИОЛ',
-            'iol.eyeParams': 'Параметры глаза',
-            'iol.axial': 'Осевая длина (мм)',
-            'iol.target': 'Целевая рефракция (D)',
-            'iol.formula': 'Формула расчета',
-            'iol.calculate': 'Рассчитать',
-            'iol.results': 'Результаты расчета',
-            'iol.info': 'Рекомендуемая ИОЛ выделена зеленым цветом',
-            'iol.power': 'Сила ИОЛ',
-            'iol.prediction': 'Прогноз рефракции',
-            'iol.recommended': 'Рекомендуемая',
+            'iol.k1': 'K1 (D)',
+            'iol.k2': 'K2 (D)',
+            'iol.al': 'AL (мм)',
+            'iol.aconst': 'A-const',
+            'iol.calculate': 'Рассчитать ИОЛ',
+            'iol.srkt': 'SRK/T',
+            'iol.holladay': 'Holladay 1',
+            'iol.hoffer': 'Hoffer Q',
+            'iol.haigis': 'Haigis',
+            'iol.prediction': 'прогноз',
             
-            // Загрузки
+            // Загрузка файлов
             'uploads.title': 'Загрузка исследований',
             'uploads.dragDrop': 'Перетащите файлы или нажмите для выбора',
             'uploads.hint': '* Поддерживаются форматы: JPG, PNG, PDF, DICOM',
             'uploads.completed': 'Файлы загружены',
-            'uploads.error': 'Ошибка загрузки',
             
             // Запись на прием
             'appointment.title': 'Запись на прием к специалисту',
@@ -251,7 +391,6 @@ document.addEventListener('DOMContentLoaded', function() {
             'appointment.experience': 'Стаж {years} лет',
             'appointment.booked': 'Запись подтверждена',
             'appointment.success': 'Вы успешно записаны на прием',
-            'appointment.details': 'Детали записи отправлены на ваш телефон',
             'appointment.selectTime': 'Пожалуйста, выберите время',
             
             // Блог
@@ -265,9 +404,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'blog.readMore': 'Читать далее',
             'blog.views': 'просмотров',
             'blog.likes': 'лайков',
-            'blog.comments': 'комментариев',
             'blog.share': 'Поделиться',
-            'blog.save': 'Сохранить',
             'blog.search': 'Поиск по статьям...',
             
             // Статьи блога
@@ -282,7 +419,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'blog.article5.title': 'Современные подходы к лечению глаукомы',
             'blog.article5.excerpt': 'Анализ эффективности различных методов лечения глаукомы.',
             
-            // Хирург
+            // Модерация (для хирурга)
             'surgeon.title': 'Модерация пациентов',
             'surgeon.filter.all': 'Все заявки',
             'surgeon.filter.pending': 'Ожидают проверки',
@@ -293,7 +430,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'surgeon.reject': 'Отклонить',
             'surgeon.view': 'Просмотреть',
             
-            // Пациент
+            // Страница пациента
             'patient.title': 'Статус подготовки к операции',
             'patient.step1': 'Назначение анализов',
             'patient.step1.date': 'Назначено',
@@ -309,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'patient.test.pending': 'Ожидается',
             
             // Поддержка
-            'support.title': 'Служба поддержки',
+            'support.title': 'Служба поддержки EyeRoute',
             'support.welcome': 'Здравствуйте! Чем я могу вам помочь?',
             'support.sent': 'Сообщение отправлено',
             
@@ -319,16 +456,17 @@ document.addEventListener('DOMContentLoaded', function() {
             'notification.info': 'Информация',
             'notification.sync.complete': 'Синхронизация завершена',
             'notification.no.data': 'Нет данных для синхронизации',
-            'notification.welcome': 'Добро пожаловать в систему',
+            'notification.welcome': 'Добро пожаловать в EyeRoute',
             'notification.page.unavailable': 'Страница недоступна',
             'notification.syncing': 'Синхронизация...'
         },
+        
+        // ===== ЯКУТСКИЙ ЯЗЫК (САХА ТЫЛА) =====
         sah: {
-            // Саха тыла (якутский)
-            'app.title': 'Окулус-Фельдшер',
+            // Общие элементы
+            'app.title': 'EyeRoute',
             'nav.patients': 'Дьаһалталар',
             'nav.checklist': 'Чиэкис-лиис',
-            'nav.iol': 'ИОЛ ааҕыы',
             'nav.media': 'Медиатека',
             'nav.appointment': 'Көрүнэргэ суруйуу',
             'nav.blog': 'Сонуннар/Блог',
@@ -338,7 +476,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'status.online.active': 'Онлайн үлэ',
             
             // Авторизация
-            'login.title': 'Бэлэмнэнии систематыгар киирии',
+            'login.title': 'EyeRoute систематыгар киирии',
             'login.role.feldsher': 'Оройуон офтальмолога',
             'login.role.surgeon': 'Хирург (куратор)',
             'login.role.patient': 'Дьаһалта',
@@ -348,15 +486,15 @@ document.addEventListener('DOMContentLoaded', function() {
             'login.hint': '* Демо-доступ: Киир диэн баттаа',
             
             // Доступность
-            'accessibility.title': 'Тутулуга суох буолуу настройкалара',
+            'accessibility.title': 'Туһаныыны оҥоруу',
             'accessibility.highContrast': 'Үрдүк контраст',
             'accessibility.largeText': 'Улахан тиэкис',
-            'accessibility.daltonism': 'Дальтониктарга режим',
-            'accessibility.voiceover': 'Куолаһынан ааҕыы',
+            'accessibility.daltonism': 'Дальтониктарга',
+            'accessibility.voiceover': 'Саҥаран ааҕыы',
             'accessibility.protanopia': 'Протанопия',
             'accessibility.deuteranopia': 'Дейтеранопия',
             'accessibility.tritanopia': 'Тританопия',
-            'accessibility.reset': 'Сброс',
+            'accessibility.reset': 'Төннөрүү',
             
             // Дашборд
             'dashboard.title': 'Миэн дьаһалталарым',
@@ -368,7 +506,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'dashboard.filter.red': 'Кыһыл',
             'dashboard.filter.yellow': 'Араҕас',
             'dashboard.filter.green': 'От күөҕэ',
-            'dashboard.offline.waiting': 'Ыытыыны кэтэһэллэр:',
+            'dashboard.offline.waiting': 'Ыытыллыахтаахтар:',
             'dashboard.offline.send': 'Ыыт',
             'dashboard.no.patients': 'Дьаһалта суох',
             'dashboard.patient.added': 'Дьаһалта эбилиннэ',
@@ -385,8 +523,8 @@ document.addEventListener('DOMContentLoaded', function() {
             'checklist.diagnosis': 'Диагноз',
             'checklist.requiredTests': 'Наадалаах анализтар',
             'checklist.save': 'Бигэргэт',
-            'checklist.print': 'Быһа таһаар',
-            'checklist.note': 'Бигэргэттэххинэ пациентка биллэрии барар',
+            'checklist.print': 'Бэчээттээ',
+            'checklist.note': 'Бигэргэттэххинэ пациентка анализтар туһунан биллэрии барар',
             'checklist.saved': 'Чиэкис-лиис бигэргэннэ',
             'checklist.test.blood': 'Хаан аналиһа',
             'checklist.test.biochemistry': 'Биохимия',
@@ -397,27 +535,24 @@ document.addEventListener('DOMContentLoaded', function() {
             'checklist.test.hbs': 'HBsAg, Anti-HCV, RW',
             'checklist.test.biometry': 'Оптическай биометрия',
             'checklist.test.keratotopography': 'Кератотопография',
-            'checklist.test.ultrasound': 'Харах УЗИ',
+            'checklist.test.ultrasound': 'УЗИ',
             
             // Калькулятор ИОЛ
-            'iol.title': 'ИОЛ ааҕар көмө',
-            'iol.eyeParams': 'Харах параметрдара',
-            'iol.axial': 'Устата (мм)',
-            'iol.target': 'Сыаллаах рефракция (D)',
-            'iol.formula': 'Ааҕар формула',
-            'iol.calculate': 'Аах',
-            'iol.results': 'Түмүктэр',
-            'iol.info': 'Сүбэлэнэр ИОЛ от күөҕүнэн бэлиэтэммит',
-            'iol.recommended': 'Сүбэлэнэр',
+            'iol.title': 'ИОЛ калькулятора',
+            'iol.k1': 'K1 (D)',
+            'iol.k2': 'K2 (D)',
+            'iol.al': 'AL (мм)',
+            'iol.aconst': 'A-const',
+            'iol.calculate': 'ИОЛ аах',
             
-            // Загрузки
-            'uploads.title': 'Чинчийиилэри таһаарыы',
-            'uploads.dragDrop': 'Биллиилэри көһүр эбэтэр талыыга баттаа',
-            'uploads.hint': '* Форматтар: JPG, PNG, PDF, DICOM',
-            'uploads.completed': 'Файллар таһаарылыннылар',
+            // Загрузка файлов
+            'uploads.title': 'Чинчийиилэри суруйуу',
+            'uploads.dragDrop': 'Файллары көһөр эбэтэр баттаа',
+            'uploads.hint': '* JPG, PNG, PDF, DICOM формааттара',
+            'uploads.completed': 'Файллар суруйулуннулар',
             
             // Запись на прием
-            'appointment.title': 'Специалиска көрүнэргэ суруйуу',
+            'appointment.title': 'Врачка көрүнэргэ суруйуу',
             'appointment.allSpecialties': 'Бары специалистар',
             'appointment.ophthalmologist': 'Офтальмолог',
             'appointment.surgeon': 'Хирург',
@@ -429,89 +564,95 @@ document.addEventListener('DOMContentLoaded', function() {
             'appointment.nextWeek': 'Аныгыскы нэдиэлэ',
             'appointment.bookTitle': 'Көрүнэргэ суруйуу',
             'appointment.patientInfo': 'Дьаһалта туһунан',
+            'appointment.reason.checkup': 'Чинчийии',
+            'appointment.reason.complaint': 'Көрүүгэ үйэлээх',
+            'appointment.reason.followup': 'Контроль',
+            'appointment.reason.results': 'Анализ түмүктэрэ',
             'appointment.cancel': 'Салҕаама',
             'appointment.confirm': 'Бигэргэт',
             'appointment.available': 'Босхо',
             'appointment.busy': 'Дьарыктаах',
             'appointment.soon': '10 мүнүүтэннэн',
-            'appointment.next': 'Аныгыскы кэм 14:30',
-            'appointment.experience': 'Стажа {years} сыл',
+            'appointment.next': '14:30 кэнники',
+            'appointment.experience': 'Стаж {years} сыл',
             'appointment.booked': 'Суруйуу бигэргэннэ',
-            'appointment.success': 'Эн көрүнэргэ суруйдун',
+            'appointment.success': 'Эн суруйууҥ ылылынна',
             'appointment.selectTime': 'Кэми тал',
             
             // Блог
             'blog.title': 'Сонуннар уонна блог',
             'blog.tab.life': 'Олоххо',
-            'blog.tab.professional': 'Профсообщество',
+            'blog.tab.professional': 'Профессионалларга',
             'blog.sort.newest': 'Саҥалара',
             'blog.sort.popular': 'Элбэхтик көрүллүбүт',
-            'blog.loadMore': 'Эбии таһаа',
+            'blog.loadMore': 'Эбии',
             'blog.close': 'Сап',
             'blog.readMore': 'Ааҕыы',
-            'blog.views': 'көрүү',
-            'blog.likes': 'лайк',
+            'blog.views': 'көрүүлэр',
+            'blog.likes': 'лайктар',
             'blog.share': 'Түҥэт',
-            'blog.search': 'Ыстатыйа көрдөө...',
+            'blog.search': 'Статьяларга көрдөө...',
             
-            'blog.article1.title': 'Компьютерга хараххытын хайдах харыстыахха',
-                        'blog.article1.excerpt': 'Компьютерга үлэлии олордоххуна хараххыт кыһыйар. Хараххытын хайдах харыстыаххытын үөрэтиҥ.',
-            'blog.article2.title': 'Харахха туһалаах ас: тугу сиэххэ наада',
-            'blog.article2.excerpt': 'Харах сытыытын тутарга уонна ыарыыларын эмтииргэ туһалаах астар.',
-            'blog.article3.title': 'Харах гимнастиката: 5 эрчиллии',
-            'blog.article3.excerpt': 'Дьиҥнээх эрчиллии комплекса, күүһү бөҕөргөтөргө көмөлөһөр.',
-            'blog.article4.title': 'Катарактаны эмтиир саҥа ньымалар',
-            'blog.article4.excerpt': 'Катарактаны эмтиир саҥа хирургическай ньымалар.',
-            'blog.article5.title': 'Глаукоманы эмтиир саҥа көрүҥнэр',
-            'blog.article5.excerpt': 'Глаукоманы эмтиир араас ньымалар тустарынан.',
+            // Статьи блога
+            'blog.article1.title': 'Компьютерга хараххын хайдах харыстабыыл?',
+            'blog.article1.excerpt': 'Компьютерга күннэтэ үлэлиири харахха буортулаах. Хараххын харыстыыр ньымалар.',
+            'blog.article2.title': 'Харах доруобуйатыгар ас-үөл',
+            'blog.article2.excerpt': 'Харахха туһалаах астар.',
+            'blog.article3.title': 'Харах гимнастиката',
+            'blog.article3.excerpt': '5 эрчиллии',
+            'blog.article4.title': 'Катаракта саҥа ньымалара',
+            'blog.article4.excerpt': 'Катаракта эмтээһинин саҥа ньымалара',
+            'blog.article5.title': 'Глаукоманы эмтээһин',
+            'blog.article5.excerpt': 'Глаукоманы эмтээһин ньымалара',
             
-            // Хирург
-            'surgeon.title': 'Дьаһалталары модерациялааһын',
+            // Модерация
+            'surgeon.title': 'Пациенттары көрүү',
             'surgeon.filter.all': 'Бары заявкалар',
-            'surgeon.filter.pending': 'Бэрэбиэркэни кэтэһэллэр',
+            'surgeon.filter.pending': 'Кэтэһэллэр',
             'surgeon.filter.approved': 'Бигэргэтиллибит',
-            'surgeon.filter.rejected': 'Аккаастаммыт',
+            'surgeon.filter.rejected': 'Салыллыбыт',
             'surgeon.checklist': 'Чиэкис-лиис',
             'surgeon.approve': 'Бигэргэт',
-            'surgeon.reject': 'Аккаастаа',
+            'surgeon.reject': 'Сал',
             'surgeon.view': 'Көр',
             
             // Пациент
-            'patient.title': 'Операцияҕа бэлэмнэнии статуһа',
-            'patient.step1': 'Анализтары анааһын',
-            'patient.step1.date': 'Анаммыт',
-            'patient.step2': 'Анализтары биэрии',
-            'patient.step2.status': 'Биэриэхтээх:',
-            'patient.step3': 'Хирург бэрэбиэркэтэ',
-            'patient.step3.status': 'Анализ түмүктэрин кэтэһэр',
-            'patient.step4': 'Операция күнүн анааһын',
-            'patient.step4.status': 'Бэрэбиэркэ кэнниттэн ананыа',
+            'patient.title': 'Операцияҕа бэлэмнэнии',
+            'patient.step1': 'Анализтар ананыылара',
+            'patient.step1.date': 'Анаммыта',
+            'patient.step2': 'Анализтар туттарыылара',
+            'patient.step2.status': 'Туттарыллыахтаахтар:',
+            'patient.step3': 'Хирург көрүүтэ',
+            'patient.step3.status': 'Анализ түмүктэрин кэтэһии',
+            'patient.step4': 'Операция күнэ',
+            'patient.step4.status': 'Кэлин ананыа',
             'patient.requiredTests': 'Анаммыт анализтар',
-            'patient.nextVisit': 'Аныгыска сырыы: хаан биэрии 25.03.2025 09:00',
+            'patient.nextVisit': 'Аныгыскы кэлэр күн: хаан туттарыы 25.03.2025 09:00',
             'patient.test.completed': 'Толорулунна',
-            'patient.test.pending': 'Кэтэһиллэр',
+            'patient.test.pending': 'Кэтэһэр',
             
             // Поддержка
-            'support.title': 'Көмө сулууспата',
+            'support.title': 'EyeRoute көмө сулууспата',
             'support.welcome': 'Дорообо! Тугунан көмөлөһүөххүн сөбүй?',
-            'support.sent': 'Сурук ыытылынна',
+            'support.sent': 'Сурук ытылынна',
             
             // Уведомления
-            'notification.success': 'Силэстиилээх',
+            'notification.success': 'Чэгиэн',
             'notification.error': 'Алҕас',
             'notification.info': 'Информация',
             'notification.sync.complete': 'Синхронизация бүттэ',
             'notification.no.data': 'Синхронизацияҕа дааннай суох',
-                        'notification.welcome': 'Системаҕа киирииҕит иһин махтал',
+            'notification.welcome': 'EyeRoute систематика киирбиккинэн',
             'notification.page.unavailable': 'Страница көстүбэт',
-            'notification.syncing': 'Синхронизация барар...'
+            'notification.syncing': 'Синхронизация...'
         },
+        
+        // ===== АНГЛИЙСКИЙ ЯЗЫК =====
         en: {
-            // English
-            'app.title': 'Oculus-Feldsher',
+            // General
+            'app.title': 'EyeRoute',
             'nav.patients': 'Patients',
             'nav.checklist': 'Checklist',
-            'nav.iol': 'IOL Calculator',
             'nav.media': 'Media Library',
             'nav.appointment': 'Appointment',
             'nav.blog': 'Blog/News',
@@ -520,8 +661,8 @@ document.addEventListener('DOMContentLoaded', function() {
             'status.online': 'Working offline',
             'status.online.active': 'Working online',
             
-            // Authorization
-            'login.title': 'Login to Preparation System',
+            // Login
+            'login.title': 'Login to EyeRoute System',
             'login.role.feldsher': 'District Ophthalmologist',
             'login.role.surgeon': 'Surgeon (Curator)',
             'login.role.patient': 'Patient',
@@ -535,7 +676,7 @@ document.addEventListener('DOMContentLoaded', function() {
             'accessibility.highContrast': 'High Contrast',
             'accessibility.largeText': 'Large Text',
             'accessibility.daltonism': 'Color Blind Mode',
-            'accessibility.voiceover': 'Voice Over',
+            'accessibility.voiceover': 'Voiceover',
             'accessibility.protanopia': 'Protanopia',
             'accessibility.deuteranopia': 'Deuteranopia',
             'accessibility.tritanopia': 'Tritanopia',
@@ -555,7 +696,6 @@ document.addEventListener('DOMContentLoaded', function() {
             'dashboard.offline.send': 'Send',
             'dashboard.no.patients': 'No patients',
             'dashboard.patient.added': 'Patient added successfully',
-            'dashboard.patient.add.error': 'Error adding patient',
             
             // Checklist
             'checklist.title': 'Surgery Preparation Checklist',
@@ -565,13 +705,13 @@ document.addEventListener('DOMContentLoaded', function() {
             'checklist.passport': 'Passport',
             'checklist.age': 'Age',
             'checklist.birthDate': 'Birth Date',
-            'checklist.policy': 'Policy',
+            'checklist.policy': 'Insurance Policy',
             'checklist.diagnosis': 'Diagnosis',
-            'checklist.requiredTests': 'Required Tests',
-            'checklist.save': 'Save Checklist',
+            'checklist.requiredTests': 'Required Tests and Studies',
+            'checklist.save': 'Save and Send',
             'checklist.print': 'Print',
-            'checklist.note': 'Patient will be notified about required tests',
-            'checklist.saved': 'Checklist saved',
+            'checklist.note': 'After saving, the patient will receive a notification about required tests',
+            'checklist.saved': 'Checklist saved and sent to patient',
             'checklist.test.blood': 'Complete Blood Count',
             'checklist.test.biochemistry': 'Biochemistry',
             'checklist.test.coagulogram': 'Coagulogram',
@@ -581,31 +721,25 @@ document.addEventListener('DOMContentLoaded', function() {
             'checklist.test.hbs': 'HBsAg, Anti-HCV, RW',
             'checklist.test.biometry': 'Optical Biometry',
             'checklist.test.keratotopography': 'Keratotopography',
-            'checklist.test.ultrasound': 'Eye Ultrasound',
+            'checklist.test.ultrasound': 'Ultrasound',
             'checklist.required': 'Required',
             
             // IOL Calculator
             'iol.title': 'IOL Calculator',
-            'iol.eyeParams': 'Eye Parameters',
-            'iol.axial': 'Axial Length (mm)',
-            'iol.target': 'Target Refraction (D)',
-            'iol.formula': 'Formula',
-            'iol.calculate': 'Calculate',
-            'iol.results': 'Results',
-            'iol.info': 'Recommended IOL is highlighted in green',
-            'iol.power': 'IOL Power',
-            'iol.prediction': 'Prediction',
-            'iol.recommended': 'Recommended',
+            'iol.k1': 'K1 (D)',
+            'iol.k2': 'K2 (D)',
+            'iol.al': 'AL (mm)',
+            'iol.aconst': 'A-const',
+            'iol.calculate': 'Calculate IOL',
             
             // Uploads
             'uploads.title': 'Upload Studies',
             'uploads.dragDrop': 'Drag & drop files or click to select',
             'uploads.hint': '* Supported formats: JPG, PNG, PDF, DICOM',
             'uploads.completed': 'Files uploaded',
-            'uploads.error': 'Upload error',
             
             // Appointment
-            'appointment.title': 'Book an Appointment',
+            'appointment.title': 'Book Appointment with Specialist',
             'appointment.allSpecialties': 'All Specialists',
             'appointment.ophthalmologist': 'Ophthalmologist',
             'appointment.surgeon': 'Surgeon',
@@ -622,47 +756,46 @@ document.addEventListener('DOMContentLoaded', function() {
             'appointment.reason.followup': 'Follow-up',
             'appointment.reason.results': 'Test Results',
             'appointment.cancel': 'Cancel',
-            'appointment.confirm': 'Confirm',
+            'appointment.confirm': 'Confirm Appointment',
             'appointment.available': 'Available',
             'appointment.busy': 'Busy',
             'appointment.soon': 'In 10 minutes',
             'appointment.next': 'Next slot at 14:30',
-            'appointment.experience': '{years} years exp.',
-            'appointment.booked': 'Booking Confirmed',
-            'appointment.success': 'Appointment booked successfully',
-            'appointment.selectTime': 'Please select time',
+            'appointment.experience': 'Experience {years} years',
+            'appointment.booked': 'Appointment Confirmed',
+            'appointment.success': 'You have successfully booked an appointment',
+            'appointment.selectTime': 'Please select a time',
             
             // Blog
             'blog.title': 'Blog and News',
             'blog.tab.life': 'For Life',
             'blog.tab.professional': 'Professional',
-            'blog.sort.newest': 'Newest first',
-            'blog.sort.popular': 'Most popular',
-            'blog.loadMore': 'Load more',
+            'blog.sort.newest': 'Newest First',
+            'blog.sort.popular': 'Most Popular',
+            'blog.loadMore': 'Load More',
             'blog.close': 'Close',
-            'blog.readMore': 'Read more',
+            'blog.readMore': 'Read More',
             'blog.views': 'views',
             'blog.likes': 'likes',
-            'blog.comments': 'comments',
             'blog.share': 'Share',
-            'blog.save': 'Save',
             'blog.search': 'Search articles...',
             
-            'blog.article1.title': 'How to protect your eyes at computer',
-            'blog.article1.excerpt': 'Daily computer work can harm your eyes. Learn how to protect them.',
-            'blog.article2.title': 'Nutrition for eye health',
+            // Blog articles
+            'blog.article1.title': 'How to protect your eyes at the computer: 10 rules',
+            'blog.article1.excerpt': 'Daily computer work can harm your eyesight. Learn how to protect your eyes.',
+            'blog.article2.title': 'Nutrition for eye health: what to eat',
             'blog.article2.excerpt': 'What foods are necessary for maintaining visual acuity.',
-            'blog.article3.title': 'Eye exercises: 5 effective workouts',
-            'blog.article3.excerpt': 'Simple exercises to relieve tension.',
-            'blog.article4.title': 'New cataract treatment methods',
-            'blog.article4.excerpt': 'Overview of modern surgical techniques.',
+            'blog.article3.title': 'Eye exercises: 5 effective exercises',
+            'blog.article3.excerpt': 'A simple set of exercises to relieve tension.',
+            'blog.article4.title': 'New methods of cataract treatment',
+            'blog.article4.excerpt': 'Review of modern methods of surgical treatment of cataracts.',
             'blog.article5.title': 'Modern approaches to glaucoma treatment',
-            'blog.article5.excerpt': 'Analysis of various treatment methods.',
+            'blog.article5.excerpt': 'Analysis of the effectiveness of various methods of glaucoma treatment.',
             
-            // Surgeon
+            // Moderation
             'surgeon.title': 'Patient Moderation',
-            'surgeon.filter.all': 'All requests',
-            'surgeon.filter.pending': 'Pending review',
+            'surgeon.filter.all': 'All Requests',
+            'surgeon.filter.pending': 'Pending Review',
             'surgeon.filter.approved': 'Approved',
             'surgeon.filter.rejected': 'Rejected',
             'surgeon.checklist': 'Checklist',
@@ -672,359 +805,182 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Patient
             'patient.title': 'Surgery Preparation Status',
-            'patient.step1': 'Tests ordered',
-            'patient.step1.date': 'Ordered on',
-            'patient.step2': 'Taking tests',
+            'patient.step1': 'Tests Prescribed',
+            'patient.step1.date': 'Prescribed',
+            'patient.step2': 'Taking Tests',
             'patient.step2.status': 'Pending:',
-            'patient.step3': 'Surgeon review',
+            'patient.step3': 'Surgeon Review',
             'patient.step3.status': 'Waiting for test results',
-            'patient.step4': 'Surgery date',
-            'patient.step4.status': 'To be scheduled after review',
-            'patient.requiredTests': 'Required tests',
-            'patient.nextVisit': 'Next visit: blood test 25.03.2025 at 09:00',
+            'patient.step4': 'Surgery Date',
+            'patient.step4.status': 'Will be assigned after review',
+            'patient.requiredTests': 'Prescribed Tests',
+            'patient.nextVisit': 'Next visit: blood test on 03/25/2025 at 09:00',
             'patient.test.completed': 'Completed',
             'patient.test.pending': 'Pending',
             
             // Support
-            'support.title': 'Support Service',
+            'support.title': 'EyeRoute Support',
             'support.welcome': 'Hello! How can I help you?',
             'support.sent': 'Message sent',
             
             // Notifications
             'notification.success': 'Success',
             'notification.error': 'Error',
-            'notification.info': 'Info',
-            'notification.sync.complete': 'Sync complete',
+            'notification.info': 'Information',
+            'notification.sync.complete': 'Synchronization completed',
             'notification.no.data': 'No data to sync',
-            'notification.welcome': 'Welcome to the system',
+            'notification.welcome': 'Welcome to EyeRoute',
             'notification.page.unavailable': 'Page unavailable',
             'notification.syncing': 'Syncing...'
         }
     };
-
-    // Функция для получения перевода с проверкой
+    
+    // ========== 4. ФУНКЦИИ ПЕРЕВОДА ==========
+    
+    /**
+     * Функция для получения перевода по ключу
+     * @param {string} key - Ключ перевода (например, 'login.title')
+     * @param {string} defaultValue - Значение по умолчанию, если перевод не найден
+     * @returns {string} - Переведенный текст
+     */
     function t(key, defaultValue = '') {
+        // Сначала ищем в выбранном языке
         if (translations[currentLang] && translations[currentLang][key]) {
             return translations[currentLang][key];
         }
-        // Если нет в выбранном языке, пробуем русский
+        // Если нет, пробуем русский как запасной
         if (translations.ru && translations.ru[key]) {
             return translations.ru[key];
         }
         // Возвращаем ключ или значение по умолчанию
         return defaultValue || key;
     }
-
-    // Функция применения переводов ко всем элементам
+ 
+    /**
+     * Функция применения переводов ко всем элементам страницы
+     * Обновляет все элементы с атрибутом data-i18n
+     */
     function applyTranslations() {
+        console.log('Применяем переводы для языка:', currentLang);
+        
         // Обновляем все элементы с data-i18n
         document.querySelectorAll('[data-i18n]').forEach(element => {
             const key = element.getAttribute('data-i18n');
             const translation = t(key);
             
+            // Обработка разных типов элементов
             if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                // Для полей ввода переводим placeholder
                 if (element.placeholder) {
                     element.placeholder = translation;
                 }
             } else if (element.tagName === 'OPTION') {
+                // Для опций select переводим текст
                 element.textContent = translation;
             } else {
-                // Сохраняем HTML-содержимое, если есть иконки
+                // Для обычных элементов сохраняем иконки, если они есть
                 const icon = element.querySelector('i');
                 if (icon) {
+                    // Если есть иконка, оставляем её и добавляем перевод
                     element.innerHTML = icon.outerHTML + ' ' + translation;
                 } else {
+                    // Если нет иконки, просто меняем текст
                     element.textContent = translation;
                 }
             }
         });
-
-        // Обновляем плейсхолдеры
+ 
+        // Отдельно обновляем все плейсхолдеры у полей ввода
         document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(element => {
             const key = element.getAttribute('data-i18n');
             if (key) {
                 element.placeholder = t(key);
             }
         });
-
-        // Обновляем заголовки и подсказки
+ 
+        // Обновляем всплывающие подсказки (title)
         document.querySelectorAll('[title]').forEach(element => {
             const key = element.getAttribute('data-i18n-title');
             if (key) {
                 element.setAttribute('title', t(key));
             }
         });
-
-        // Обновляем офлайн статус
-        updateOnlineStatus();
-    }
-
-    // Инициализация
-    initApp();
-    
-    function initApp() {
-        // Языковое меню
-        if (langBtn) {
-            langBtn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                langDropdown.classList.toggle('hidden');
-                if (accessibilityDropdown) accessibilityDropdown.classList.add('hidden');
-            });
-        }
-        
-        // Выбор языка
-        langOptions.forEach(option => {
-            option.addEventListener('click', function() {
-                const lang = this.dataset.lang;
-                changeLanguage(lang);
-                langDropdown.classList.add('hidden');
-                
-                langOptions.forEach(opt => opt.classList.remove('active'));
-                this.classList.add('active');
-                
-                if (langCurrent) {
-                    langCurrent.textContent = lang === 'ru' ? 'РУ' : lang === 'sah' ? 'САХ' : 'EN';
-                }
-            });
-        });
-        
-        // Меню доступности
-        if (visionBtn) {
-            visionBtn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                accessibilityDropdown.classList.toggle('hidden');
-                if (langDropdown) langDropdown.classList.add('hidden');
-            });
-        }
-        
-        // Закрытие выпадающих меню
-        document.addEventListener('click', function(e) {
-            if (langDropdown && !langDropdown.contains(e.target) && !langBtn.contains(e.target)) {
-                langDropdown.classList.add('hidden');
-            }
-            if (accessibilityDropdown && !accessibilityDropdown.contains(e.target) && !visionBtn.contains(e.target)) {
-                accessibilityDropdown.classList.add('hidden');
-            }
-            if (supportWindow && !supportWindow.contains(e.target) && !supportBtn.contains(e.target) && !supportWindow.classList.contains('hidden')) {
-                supportWindow.classList.add('hidden');
-            }
-        });
-        
-        // Настройки доступности
-        if (highContrastToggle) {
-            highContrastToggle.addEventListener('change', function() {
-                document.body.classList.toggle('high-contrast', this.checked);
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (largeTextToggle) {
-            largeTextToggle.addEventListener('change', function() {
-                document.body.classList.toggle('large-text', this.checked);
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (daltonismToggle) {
-            daltonismToggle.addEventListener('change', function() {
-                if (this.checked) {
-                    document.body.classList.add('protanopia');
-                    document.body.classList.remove('deuteranopia', 'tritanopia');
-                } else {
-                    document.body.classList.remove('protanopia', 'deuteranopia', 'tritanopia');
-                }
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (voiceoverToggle) {
-            voiceoverToggle.addEventListener('change', function() {
-                saveAccessibilitySettings();
-            });
-        }
-        
-        // Пресеты для дальтоников
-        if (protanopiaPreset) {
-            protanopiaPreset.addEventListener('click', function() {
-                document.body.classList.add('protanopia');
-                document.body.classList.remove('deuteranopia', 'tritanopia');
-                if (daltonismToggle) daltonismToggle.checked = true;
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (deuteranopiaPreset) {
-            deuteranopiaPreset.addEventListener('click', function() {
-                document.body.classList.add('deuteranopia');
-                document.body.classList.remove('protanopia', 'tritanopia');
-                if (daltonismToggle) daltonismToggle.checked = true;
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (tritanopiaPreset) {
-            tritanopiaPreset.addEventListener('click', function() {
-                document.body.classList.add('tritanopia');
-                document.body.classList.remove('protanopia', 'deuteranopia');
-                if (daltonismToggle) daltonismToggle.checked = true;
-                saveAccessibilitySettings();
-            });
-        }
-        
-        if (resetAccessibility) {
-            resetAccessibility.addEventListener('click', function() {
-                document.body.classList.remove('high-contrast', 'large-text', 'protanopia', 'deuteranopia', 'tritanopia');
-                
-                if (highContrastToggle) highContrastToggle.checked = false;
-                if (largeTextToggle) largeTextToggle.checked = false;
-                if (daltonismToggle) daltonismToggle.checked = false;
-                if (voiceoverToggle) voiceoverToggle.checked = false;
-                
-                saveAccessibilitySettings();
-            });
-        }
-        
-        // Загружаем сохраненные настройки
-        loadAccessibilitySettings();
-        
-        // Обработчики ролей
-        roleButtons.forEach(btn => {
-            btn.addEventListener('click', function() {
-                roleButtons.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                currentRole = this.dataset.role;
-            });
-        });
-        
-        // Вход в систему
-        loginForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            authScreen.classList.add('hidden');
-            mainApp.classList.remove('hidden');
-            
-            updateRoleInterface();
-            loadPage('dashboard');
-            
-            showNotification(t('notification.welcome'), 'success');
-            speakText(t('notification.welcome'));
-        });
-        
-        // Выход
-        logoutBtn.addEventListener('click', function() {
-            mainApp.classList.add('hidden');
-            authScreen.classList.remove('hidden');
-        });
-        
-        // Навигация
-        navItems.forEach(item => {
-            item.addEventListener('click', function(e) {
-                e.preventDefault();
-                const page = this.dataset.page;
-                
-                if (!isPageAccessible(page, currentRole)) {
-                    showNotification(t('notification.page.unavailable'), 'error');
-                    return;
-                }
-                
-                navItems.forEach(i => i.classList.remove('active'));
-                this.classList.add('active');
-                loadPage(page);
-            });
-        });
-        
-        // Синхронизация
-        syncBtn.addEventListener('click', function() {
-            if (syncQueue.length > 0) {
-                syncData();
-            } else {
-                showNotification(t('notification.no.data'), 'info');
-            }
-        });
-        
-        // Онлайн/офлайн статус
-        window.addEventListener('online', updateOnlineStatus);
-        window.addEventListener('offline', updateOnlineStatus);
+ 
+        // Обновляем статус онлайн/офлайн
         updateOnlineStatus();
         
-        // Поддержка
-        if (supportBtn) {
-            supportBtn.addEventListener('click', function() {
-                supportWindow.classList.toggle('hidden');
-            });
-        }
-        
-        if (closeSupportBtn) {
-            closeSupportBtn.addEventListener('click', function() {
-                supportWindow.classList.add('hidden');
-            });
-        }
-        
-        // Отправка сообщения в поддержку
-        if (sendSupportMsg) {
-            sendSupportMsg.addEventListener('click', sendSupportMessage);
-        }
-        
-        if (supportInput) {
-            supportInput.addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    sendSupportMessage();
-                }
-            });
-        }
-        
-        function sendSupportMessage() {
-            const message = supportInput.value.trim();
-            if (message) {
-                const userMsg = document.createElement('div');
-                userMsg.className = 'message user';
-                userMsg.innerHTML = `
-                    <div class="message-text">${message}</div>
-                    <div class="message-time">${getCurrentTime()}</div>
-                `;
-                supportMessages.appendChild(userMsg);
-                
-                supportInput.value = '';
-                supportMessages.scrollTop = supportMessages.scrollHeight;
-                
-                setTimeout(() => {
-                    const supportReply = document.createElement('div');
-                    supportReply.className = 'message support';
-                    supportReply.innerHTML = `
-                        <div class="message-text">${t('support.welcome')}</div>
-                        <div class="message-time">${getCurrentTime()}</div>
-                    `;
-                    supportMessages.appendChild(supportReply);
-                    supportMessages.scrollTop = supportMessages.scrollHeight;
-                }, 1000);
-            }
-        }
-        
-        // Добавляем SVG фильтры для дальтоников
-        addColorBlindFilters();
+        console.log('Переводы применены');
     }
     
+    /**
+     * Смена языка интерфейса
+     * @param {string} lang - Код языка ('ru', 'sah', 'en')
+     */
     function changeLanguage(lang) {
+        console.log('Смена языка на:', lang);
         currentLang = lang;
+        
+        // Применяем переводы ко всем элементам
         applyTranslations();
+        
+        // Сохраняем выбранный язык в localStorage для следующего визита
         localStorage.setItem('preferredLanguage', lang);
+        
+        // Обновляем текст на кнопке выбора языка
+        const langCurrent = document.querySelector('.lang-current');
+        if (langCurrent) {
+            if (lang === 'ru') langCurrent.textContent = 'РУ';
+            else if (lang === 'sah') langCurrent.textContent = 'САХ';
+            else if (lang === 'en') langCurrent.textContent = 'EN';
+        }
+        
+        // Обновляем индикатор роли (он тоже содержит текст)
+        updateRoleInterface();
+        
+        // Озвучиваем сообщение о смене языка, если включено
+        speakText(t('notification.welcome'));
     }
-    
+ 
+    /**
+     * Озвучивание текста (если включено в настройках доступности)
+     * @param {string} text - Текст для озвучивания
+     */
     function speakText(text) {
+        // Проверяем, включено ли озвучивание
+        const voiceoverToggle = document.getElementById('voiceoverToggle');
         if (!voiceoverToggle || !voiceoverToggle.checked) return;
+        
         if (speechSynth) {
-            speechSynth.cancel();
+            speechSynth.cancel(); // Останавливаем текущее озвучивание
+            
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = currentLang === 'ru' ? 'ru-RU' : currentLang === 'sah' ? 'ru-RU' : 'en-US';
+            // Устанавливаем язык для озвучивания
+            if (currentLang === 'ru') utterance.lang = 'ru-RU';
+            else if (currentLang === 'sah') utterance.lang = 'ru-RU'; // Для якутского используем русский
+            else if (currentLang === 'en') utterance.lang = 'en-US';
+            
             speechSynth.speak(utterance);
         }
     }
-    
+ 
+    /**
+     * Получение текущего времени в формате ЧЧ:ММ
+     * @returns {string} - Время
+     */
     function getCurrentTime() {
         const now = new Date();
         return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
     }
-    
+ 
+    /**
+     * Сохранение настроек доступности в localStorage
+     */
     function saveAccessibilitySettings() {
+        const highContrastToggle = document.getElementById('highContrastToggle');
+        const largeTextToggle = document.getElementById('largeTextToggle');
+        const daltonismToggle = document.getElementById('daltonismToggle');
+        const voiceoverToggle = document.getElementById('voiceoverToggle');
+        
         const settings = {
             highContrast: highContrastToggle ? highContrastToggle.checked : false,
             largeText: largeTextToggle ? largeTextToggle.checked : false,
@@ -1034,44 +990,63 @@ document.addEventListener('DOMContentLoaded', function() {
                           document.body.classList.contains('deuteranopia') ? 'deuteranopia' :
                           document.body.classList.contains('tritanopia') ? 'tritanopia' : 'none'
         };
+        
         localStorage.setItem('accessibilitySettings', JSON.stringify(settings));
     }
-    
+ 
+    /**
+     * Загрузка сохраненных настроек доступности из localStorage
+     */
     function loadAccessibilitySettings() {
         const settings = JSON.parse(localStorage.getItem('accessibilitySettings'));
+        
+        // Получаем все элементы переключателей
+        const highContrastToggle = document.getElementById('highContrastToggle');
+        const largeTextToggle = document.getElementById('largeTextToggle');
+        const daltonismToggle = document.getElementById('daltonismToggle');
+        const voiceoverToggle = document.getElementById('voiceoverToggle');
+        
         if (settings) {
+            // Применяем сохраненные настройки к переключателям
             if (highContrastToggle) highContrastToggle.checked = settings.highContrast;
             if (largeTextToggle) largeTextToggle.checked = settings.largeText;
             if (daltonismToggle) daltonismToggle.checked = settings.daltonism;
             if (voiceoverToggle) voiceoverToggle.checked = settings.voiceover;
             
+            // Применяем классы к body
             document.body.classList.toggle('high-contrast', settings.highContrast);
             document.body.classList.toggle('large-text', settings.largeText);
             
-            if (settings.daltonism) {
-                document.body.classList.add(settings.daltonismType || 'protanopia');
+            // Применяем режим для дальтоников
+            if (settings.daltonism && settings.daltonismType) {
+                document.body.classList.add(settings.daltonismType);
             }
         }
         
+        // Загружаем сохраненный язык
         const savedLang = localStorage.getItem('preferredLanguage');
         if (savedLang && translations[savedLang]) {
             changeLanguage(savedLang);
-            if (langCurrent) {
-                langCurrent.textContent = savedLang === 'ru' ? 'РУ' : savedLang === 'sah' ? 'САХ' : 'EN';
-            }
+            
+            // Обновляем активный класс у опций языка
+            const langOptions = document.querySelectorAll('.lang-option');
             langOptions.forEach(opt => {
                 opt.classList.toggle('active', opt.dataset.lang === savedLang);
             });
         }
     }
-    
+ 
+    /**
+     * Добавление SVG фильтров для коррекции цветовосприятия при дальтонизме
+     * Эти фильтры применяются через CSS filter: url('#filter-name')
+     */
     function addColorBlindFilters() {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("style", "position: absolute; width: 0; height: 0;");
         
         const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
         
-        // Протанопия
+        // Фильтр для протанопии (нечувствительность к красному)
         const filterProtanopia = document.createElementNS("http://www.w3.org/2000/svg", "filter");
         filterProtanopia.setAttribute("id", "protanopia");
         const feProtanopia = document.createElementNS("http://www.w3.org/2000/svg", "feColorMatrix");
@@ -1080,7 +1055,7 @@ document.addEventListener('DOMContentLoaded', function() {
         filterProtanopia.appendChild(feProtanopia);
         defs.appendChild(filterProtanopia);
         
-        // Дейтеранопия
+        // Фильтр для дейтеранопии (нечувствительность к зеленому)
         const filterDeuteranopia = document.createElementNS("http://www.w3.org/2000/svg", "filter");
         filterDeuteranopia.setAttribute("id", "deuteranopia");
         const feDeuteranopia = document.createElementNS("http://www.w3.org/2000/svg", "feColorMatrix");
@@ -1089,7 +1064,7 @@ document.addEventListener('DOMContentLoaded', function() {
         filterDeuteranopia.appendChild(feDeuteranopia);
         defs.appendChild(filterDeuteranopia);
         
-        // Тританопия
+        // Фильтр для тританопии (нечувствительность к синему)
         const filterTritanopia = document.createElementNS("http://www.w3.org/2000/svg", "filter");
         filterTritanopia.setAttribute("id", "tritanopia");
         const feTritanopia = document.createElementNS("http://www.w3.org/2000/svg", "feColorMatrix");
@@ -1101,16 +1076,33 @@ document.addEventListener('DOMContentLoaded', function() {
         svg.appendChild(defs);
         document.body.appendChild(svg);
     }
+ 
+    // ========== 5. УПРАВЛЕНИЕ РОЛЯМИ И ДОСТУПОМ ==========
     
+    /**
+     * Проверка доступности страницы для текущей роли
+     * @param {string} page - Название страницы
+     * @param {string} role - Роль пользователя
+     * @returns {boolean} - Доступна ли страница
+     */
     function isPageAccessible(page, role) {
         const restricted = {
             'feldsher': ['surgeon', 'patient-view'],
             'surgeon': ['patient-view'],
-            'patient': ['checklist', 'iol-calc', 'uploads', 'surgeon']
+            'patient': ['checklist', 'uploads', 'surgeon']
         };
-        return !restricted[role] || !restricted[role].includes(page);
+        
+        // Если роль есть в списке ограничений и страница есть в списке запрещенных
+        if (restricted[role] && restricted[role].includes(page)) {
+            return false;
+        }
+        
+        return true;
     }
-    
+ 
+    /**
+     * Обновление интерфейса в соответствии с выбранной ролью
+     */
     function updateRoleInterface() {
         const roleNames = {
             'feldsher': t('login.role.feldsher'),
@@ -1118,34 +1110,58 @@ document.addEventListener('DOMContentLoaded', function() {
             'patient': t('login.role.patient')
         };
         
-        roleIndicator.innerHTML = `<i class="fas fa-user-md"></i><span>${roleNames[currentRole]}</span>`;
+        const roleIndicator = document.getElementById('roleIndicator');
+        if (roleIndicator) {
+            roleIndicator.innerHTML = `<i class="fas fa-user-md"></i><span>${roleNames[currentRole]}</span>`;
+        }
+        
+        // Показываем/скрываем пункты меню для специфических ролей
+        const surgeonMenu = document.getElementById('surgeonMenu');
+        const patientMenu = document.getElementById('patientMenu');
         
         if (surgeonMenu) surgeonMenu.style.display = currentRole === 'surgeon' ? 'flex' : 'none';
         if (patientMenu) patientMenu.style.display = currentRole === 'patient' ? 'flex' : 'none';
         
+        // Для пациента скрываем некоторые пункты
         if (currentRole === 'patient') {
             const checklist = document.querySelector('[data-page="checklist"]');
-            const iol = document.querySelector('[data-page="iol-calc"]');
             const uploads = document.querySelector('[data-page="uploads"]');
             
             if (checklist) checklist.style.display = 'none';
-            if (iol) iol.style.display = 'none';
             if (uploads) uploads.style.display = 'none';
         }
     }
+ 
+    // ========== 6. ЗАГРУЗКА СТРАНИЦ ==========
     
+    /**
+     * Загрузка страницы по имени
+     * @param {string} pageName - Название страницы
+     */
     function loadPage(pageName) {
+        console.log('Загрузка страницы:', pageName);
+        
         const template = document.getElementById(`${pageName}-template`);
         if (template) {
             const clone = document.importNode(template.content, true);
+            const content = document.getElementById('content');
             content.innerHTML = '';
             content.appendChild(clone);
             
+            // Применяем переводы к новой странице
             applyTranslations();
+            
+            // Инициализируем функциональность страницы
             initPage(pageName);
+        } else {
+            console.error('Шаблон не найден:', pageName);
         }
     }
-    
+ 
+    /**
+     * Инициализация конкретной страницы
+     * @param {string} pageName - Название страницы
+     */
     function initPage(pageName) {
         switch(pageName) {
             case 'dashboard':
@@ -1153,9 +1169,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 break;
             case 'checklist':
                 initChecklist();
-                break;
-            case 'iol-calc':
-                initIolCalc();
                 break;
             case 'uploads':
                 initUploads();
@@ -1174,16 +1187,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 break;
         }
     }
+ 
+    // ========== 7. ФУНКЦИИ ДЛЯ КАЖДОЙ СТРАНИЦЫ ==========
     
+    // ---------- ДАШБОРД (СПИСОК ПАЦИЕНТОВ) ----------
+    
+    /**
+     * Инициализация страницы со списком пациентов
+     */
     function initDashboard() {
+        console.log('Инициализация дашборда');
+        
         const patientsList = document.getElementById('patientsList');
         const addPatientBtn = document.getElementById('addPatientBtn');
         const filterButtons = document.querySelectorAll('.filter-btn');
         const forceSync = document.getElementById('forceSync');
         
+        // Загрузка списка пациентов
         loadPatients();
         
+        /**
+         * Загрузка пациентов с фильтрацией
+         * @param {string} filter - Фильтр по статусу ('all', 'red', 'yellow', 'green')
+         */
         function loadPatients(filter = 'all') {
+            // Фильтруем пациентов по статусу
             const filtered = filter === 'all' ? patients : patients.filter(p => p.status === filter);
             
             if (filtered.length === 0) {
@@ -1191,6 +1219,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
+            // Генерируем HTML для каждого пациента
             patientsList.innerHTML = filtered.map(patient => {
                 const statusText = patient.status === 'red' ? t('dashboard.filter.red') : 
                                   patient.status === 'yellow' ? t('dashboard.filter.yellow') : 
@@ -1200,7 +1229,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="patient-card ${patient.status}" data-id="${patient.id}">
                         <div class="patient-info">
                             <h3>${patient.name}</h3>
-                            <p><i class="fas fa-calendar"></i> ${patient.age} ${t('checklist.age')} • <i class="fas fa-stethoscope"></i> ${patient.diagnosis} • <i class="fas fa-clock"></i> ${t('patient.step1.date')}: ${patient.lastVisit}</p>
+                            <p>
+                                <i class="fas fa-calendar"></i> ${patient.age} ${t('checklist.age')} • 
+                                <i class="fas fa-stethoscope"></i> ${patient.diagnosis} • 
+                                <i class="fas fa-clock"></i> ${t('patient.step1.date')}: ${patient.lastVisit}
+                            </p>
                         </div>
                         <div class="patient-status">
                             ${statusText}
@@ -1209,16 +1242,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }).join('');
             
+            // Добавляем обработчики клика по карточкам пациентов
             document.querySelectorAll('.patient-card').forEach(card => {
                 card.addEventListener('click', function() {
                     const patientId = parseInt(this.dataset.id);
                     if (currentRole === 'feldsher') {
+                        // Переходим на страницу чек-листа для этого пациента
                         loadPage('checklist');
                         setTimeout(() => {
                             const patientSelect = document.getElementById('patientSelect');
                             if (patientSelect) {
                                 patientSelect.value = patientId;
                                 loadPatientChecklist(patientId);
+                                renderChecklist(patientId);
                             }
                         }, 100);
                     }
@@ -1226,6 +1262,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Обработчики фильтров
         filterButtons.forEach(btn => {
             btn.addEventListener('click', function() {
                 filterButtons.forEach(b => b.classList.remove('active'));
@@ -1234,19 +1271,24 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         
+        // Кнопка добавления пациента
         if (addPatientBtn) {
             addPatientBtn.addEventListener('click', function() {
                 showAddPatientModal();
             });
         }
         
+        // Кнопка принудительной синхронизации
         if (forceSync) {
             forceSync.addEventListener('click', function() {
                 syncData();
             });
         }
     }
-    
+ 
+    /**
+     * Показ модального окна для добавления нового пациента
+     */
     function showAddPatientModal() {
         const modal = document.createElement('div');
         modal.className = 'modal';
@@ -1281,9 +1323,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         document.body.appendChild(modal);
         
+        // Обработчики кнопок закрытия
         document.getElementById('closePatientModal').addEventListener('click', () => modal.remove());
         document.getElementById('cancelPatientBtn').addEventListener('click', () => modal.remove());
         
+        // Обработчик сохранения нового пациента
         document.getElementById('savePatientBtn').addEventListener('click', function() {
             const name = document.getElementById('newPatientName').value;
             if (!name) {
@@ -1291,6 +1335,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
+            // Создание нового пациента
             const newPatient = {
                 id: nextPatientId++,
                 name: name,
@@ -1322,22 +1367,35 @@ document.addEventListener('DOMContentLoaded', function() {
             showNotification(t('dashboard.patient.added'), 'success');
             speakText(t('dashboard.patient.added'));
             
-            // Обновляем список
-            loadPatients();
+            // Перезагрузка списка пациентов
+            const activeFilter = document.querySelector('.filter-btn.active')?.dataset.filter || 'all';
+            loadPatients(activeFilter);
         });
     }
     
+    // ---------- ЧЕК-ЛИСТ С КАЛЬКУЛЯТОРОМ ИОЛ ----------
+    
+    /**
+     * Инициализация страницы чек-листа с калькулятором ИОЛ
+     */
     function initChecklist() {
+        console.log('Инициализация чек-листа с калькулятором ИОЛ');
+        
         const patientSelect = document.getElementById('patientSelect');
         const checklistItems = document.getElementById('checklistItems');
         const saveBtn = document.getElementById('saveChecklist');
         const printBtn = document.getElementById('printChecklist');
         const progressBar = document.getElementById('progressBar');
         
-        // Загружаем пациентов в селект
-        loadPatientSelect();
+        // Элементы калькулятора ИОЛ
+        const iolK1 = document.getElementById('iolK1');
+        const iolK2 = document.getElementById('iolK2');
+        const iolAxial = document.getElementById('iolAxial');
+        const iolAconst = document.getElementById('iolAconst');
+        const calculateBtn = document.getElementById('calculateIOL');
+        const iolResults = document.getElementById('iolResults');
         
-        // Пункты чек-листа
+        // Список анализов в чек-листе
         const checklistTests = [
             { id: 'blood', nameKey: 'checklist.test.blood', required: true },
             { id: 'biochemistry', nameKey: 'checklist.test.biochemistry', required: true },
@@ -1351,11 +1409,18 @@ document.addEventListener('DOMContentLoaded', function() {
             { id: 'ultrasound', nameKey: 'checklist.test.ultrasound', required: false }
         ];
         
+        /**
+         * Загрузка списка пациентов в выпадающий список
+         */
         function loadPatientSelect() {
             patientSelect.innerHTML = '<option value="">' + t('checklist.selectPatient') + '</option>' +
                 patients.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
         }
         
+        /**
+         * Отрисовка чек-листа для выбранного пациента
+         * @param {number} patientId - ID пациента
+         */
         function renderChecklist(patientId) {
             const patient = patients.find(p => p.id == patientId);
             if (!patient) return;
@@ -1372,6 +1437,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }).join('');
             
+            // Добавляем обработчики для чекбоксов
             document.querySelectorAll('.checklist-item input').forEach(cb => {
                 cb.addEventListener('change', updateProgress);
             });
@@ -1379,6 +1445,9 @@ document.addEventListener('DOMContentLoaded', function() {
             updateProgress();
         }
         
+        /**
+         * Обновление прогресс-бара
+         */
         function updateProgress() {
             const total = checklistTests.length;
             const checked = document.querySelectorAll('.checklist-item input:checked').length;
@@ -1387,6 +1456,96 @@ document.addEventListener('DOMContentLoaded', function() {
             if (saveBtn) saveBtn.disabled = checked === 0;
         }
         
+        /**
+         * Расчет ИОЛ
+         */
+        function calculateIOL() {
+            if (!iolK1 || !iolK2 || !iolAxial) return;
+            
+            const k1 = parseFloat(iolK1.value);
+            const k2 = parseFloat(iolK2.value);
+            const al = parseFloat(iolAxial.value);
+            const aconst = parseFloat(iolAconst.value) || 118.5;
+            
+            if (isNaN(k1) || isNaN(k2) || isNaN(al)) {
+                showNotification('Пожалуйста, введите все значения', 'error');
+                return;
+            }
+            
+            // Средняя кератометрия
+            const km = (k1 + k2) / 2;
+            
+            // Расчет по разным формулам
+            const results = [];
+            
+            // Формула SRK/T
+            let powerSRKT;
+            if (al <= 24.5) {
+                powerSRKT = aconst - 2.5 * al - 0.9 * km;
+            } else {
+                powerSRKT = aconst - 2.5 * al - 0.9 * km + 0.3 * (al - 24.5);
+            }
+            results.push({
+                formula: t('iol.srkt'),
+                power: Math.round(powerSRKT * 100) / 100,
+                prediction: '±1.0 D'
+            });
+            
+            // Формула Holladay 1
+            const surgeonFactor = 0.56 * (aconst - 118.4);
+            let powerHolladay = aconst - 2.5 * al - 0.9 * km + surgeonFactor;
+            results.push({
+                formula: t('iol.holladay'),
+                power: Math.round(powerHolladay * 100) / 100,
+                prediction: '±0.75 D'
+            });
+            
+            // Формула Hoffer Q
+            let powerHoffer;
+            if (al < 22.0) {
+                powerHoffer = aconst - 2.5 * al - 0.9 * km - 1.0;
+            } else if (al > 26.0) {
+                powerHoffer = aconst - 2.5 * al - 0.9 * km + 1.0;
+            } else {
+                powerHoffer = aconst - 2.5 * al - 0.9 * km;
+            }
+            results.push({
+                formula: t('iol.hoffer'),
+                power: Math.round(powerHoffer * 100) / 100,
+                prediction: '±0.5 D'
+            });
+            
+            // Формула Haigis
+            let powerHaigis = aconst - 2.5 * al - 0.9 * km + (al > 25.0 ? 0.5 : 0);
+            results.push({
+                formula: t('iol.haigis'),
+                power: Math.round(powerHaigis * 100) / 100,
+                prediction: '±0.25 D'
+            });
+            
+            // Отображаем результаты
+            if (iolResults) {
+                iolResults.innerHTML = results.map(r => {
+                    const isRecommended = r.formula === t('iol.hoffer') || 
+                                         (r.formula === t('iol.srkt') && al > 25.0) ||
+                                         (r.formula === t('iol.haigis') && al < 22.0);
+                    return `
+                        <div class="iol-result-card ${isRecommended ? 'recommended' : ''}">
+                            <div class="formula-name">${r.formula}</div>
+                            <div class="iol-power">${r.power} D</div>
+                            <div class="prediction">${r.prediction}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            showNotification('Расчет ИОЛ выполнен', 'success');
+        }
+        
+        // Загружаем пациентов в селект
+        loadPatientSelect();
+        
+        // Обработчик выбора пациента
         patientSelect.addEventListener('change', function() {
             if (this.value) {
                 loadPatientChecklist(parseInt(this.value));
@@ -1398,19 +1557,32 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
         
+        // Обработчик расчета ИОЛ
+        if (calculateBtn) {
+            calculateBtn.addEventListener('click', calculateIOL);
+        }
+        
+        // Автоматический расчет при вводе данных
+        [iolK1, iolK2, iolAxial, iolAconst].forEach(input => {
+            if (input) {
+                input.addEventListener('input', calculateIOL);
+            }
+        });
+        
+        // Кнопка сохранения чек-листа
         if (saveBtn) {
             saveBtn.addEventListener('click', function() {
                 const patientId = parseInt(patientSelect.value);
                 const patient = patients.find(p => p.id === patientId);
                 
                 if (patient) {
+                    // Сохраняем состояние чекбоксов
                     document.querySelectorAll('.checklist-item input').forEach(cb => {
                         const testId = cb.dataset.id;
                         patient.checklist[testId] = cb.checked;
                     });
                     
                     // Обновляем статус пациента на основе выполненных анализов
-                    const totalTests = checklistTests.length;
                     const requiredTests = checklistTests.filter(t => t.required).length;
                     const completedRequired = checklistTests.filter(t => t.required && patient.checklist[t.id]).length;
                     
@@ -1420,6 +1592,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         patient.status = 'yellow';
                     }
                     
+                    // Добавляем в очередь синхронизации
                     syncQueue.push({
                         type: 'checklist',
                         patientId: patientId,
@@ -1434,13 +1607,18 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Кнопка печати
         if (printBtn) {
             printBtn.addEventListener('click', function() {
                 window.print();
             });
         }
     }
-    
+ 
+    /**
+     * Загрузка данных пациента в форму чек-листа
+     * @param {number} patientId - ID пациента
+     */
     function loadPatientChecklist(patientId) {
         const patient = patients.find(p => p.id === patientId);
         if (!patient) return;
@@ -1453,75 +1631,25 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('patientDiagnosis').value = patient.diagnosis || '';
     }
     
-    function initIolCalc() {
-        const calcBtn = document.getElementById('calcIOL');
-        const results = document.getElementById('iolResults');
-        
-        if (calcBtn) {
-            calcBtn.addEventListener('click', function() {
-                const k1 = parseFloat(document.getElementById('k1').value) || 43.5;
-                const k2 = parseFloat(document.getElementById('k2').value) || 44.2;
-                const acd = parseFloat(document.getElementById('acd').value) || 3.2;
-                const axial = parseFloat(document.getElementById('axial').value) || 23.5;
-                const target = parseFloat(document.getElementById('target').value) || 0;
-                const formula = document.getElementById('iolFormula')?.value || 'srkt';
-                
-                // Расчет по формуле SRK/T (упрощенный)
-                const avgK = (k1 + k2) / 2;
-                const Aconstant = 118.4;
-                
-                let iolBase;
-                if (formula === 'srkt') {
-                    iolBase = Aconstant - 2.5 * axial - 0.9 * avgK;
-                } else if (formula === 'holladay') {
-                    iolBase = Aconstant - 2.3 * axial - 0.8 * avgK + 0.3 * acd;
-                } else {
-                    iolBase = Aconstant - 2.4 * axial - 0.85 * avgK + 0.2 * acd;
-                }
-                
-                iolBase = Math.round(iolBase * 2) / 2;
-                
-                let html = '<h3>' + t('iol.results') + '</h3>';
-                html += '<div class="iol-chart">';
-                
-                for (let i = -3; i <= 3; i++) {
-                    const iolPower = (iolBase + i * 0.5).toFixed(1);
-                    const prediction = (target + (i * 0.2)).toFixed(2);
-                    const isRecommended = i === 0;
-                    
-                    html += `
-                        <div class="iol-result-row ${isRecommended ? 'recommended' : ''}">
-                            <span class="iol-power">${t('iol.power')} ${iolPower} D</span>
-                            <span class="iol-prediction">
-                                <span class="prediction-value">${prediction} D</span>
-                                ${isRecommended ? ' ⭐ ' + t('iol.recommended') : ''}
-                            </span>
-                        </div>
-                    `;
-                }
-                
-                html += '</div>';
-                
-                if (results) {
-                    results.innerHTML = html;
-                }
-                
-                showNotification(t('iol.calculate'), 'success');
-                speakText(t('iol.calculate'));
-            });
-        }
-    }
+    // ---------- ЗАГРУЗКА ФАЙЛОВ ----------
     
+    /**
+     * Инициализация страницы загрузки файлов
+     */
     function initUploads() {
+        console.log('Инициализация загрузки файлов');
+        
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadList = document.getElementById('uploadList');
         
         if (uploadArea) {
+            // Клик по области загрузки
             uploadArea.addEventListener('click', function() {
                 if (fileInput) fileInput.click();
             });
             
+            // Drag & drop события
             uploadArea.addEventListener('dragover', function(e) {
                 e.preventDefault();
                 this.style.background = '#f0f5ff';
@@ -1544,12 +1672,17 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Обработчик выбора файлов через диалог
         if (fileInput) {
             fileInput.addEventListener('change', function() {
                 handleFiles(this.files);
             });
         }
         
+        /**
+         * Обработка загруженных файлов
+         * @param {FileList} files - Список файлов
+         */
         function handleFiles(files) {
             if (!uploadList) return;
             
@@ -1573,6 +1706,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 uploadList.appendChild(item);
                 
+                // Добавляем в очередь синхронизации
                 syncQueue.push({
                     type: 'file',
                     name: file.name,
@@ -1587,7 +1721,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
+    // ---------- ЗАПИСЬ НА ПРИЕМ ----------
+    
+    /**
+     * Инициализация страницы записи на прием
+     */
     function initAppointment() {
+        console.log('Инициализация записи на прием');
+        
         const specialistsList = document.getElementById('specialistsList');
         const modal = document.getElementById('appointmentModal');
         const closeModalBtn = document.getElementById('closeModalBtn');
@@ -1599,14 +1740,69 @@ document.addEventListener('DOMContentLoaded', function() {
         let currentSpecialist = null;
         let selectedTime = null;
         
+        // Данные специалистов
         const specialists = [
-            { id: 1, name: 'Иванова Елена Петровна', specialty: 'ophthalmologist', specialtyDisplay: t('appointment.ophthalmologist'), experience: 15, rating: 4.8, reviews: 127, availability: 'available', avatar: '👩‍⚕️' },
-            { id: 2, name: 'Петров Алексей Сергеевич', specialty: 'surgeon', specialtyDisplay: t('appointment.surgeon'), experience: 22, rating: 4.9, reviews: 234, availability: 'busy', avatar: '👨‍⚕️' },
-            { id: 3, name: 'Сидорова Мария Ивановна', specialty: 'ophthalmologist', specialtyDisplay: t('appointment.ophthalmologist'), experience: 8, rating: 4.6, reviews: 89, availability: 'soon', avatar: '👩‍⚕️' },
-            { id: 4, name: 'Николаев Дмитрий Николаевич', specialty: 'therapist', specialtyDisplay: t('appointment.therapist'), experience: 12, rating: 4.7, reviews: 156, availability: 'next', avatar: '👨‍⚕️' },
-            { id: 5, name: 'Алексеева Анна Владимировна', specialty: 'diagnostician', specialtyDisplay: t('appointment.diagnostician'), experience: 5, rating: 4.5, reviews: 45, availability: 'available', avatar: '👩‍⚕️' }
+            { 
+                id: 1, 
+                name: 'Иванова Елена Петровна', 
+                specialty: 'ophthalmologist', 
+                specialtyDisplay: t('appointment.ophthalmologist'), 
+                experience: 15, 
+                rating: 4.8, 
+                reviews: 127, 
+                availability: 'available', 
+                avatar: '👩‍⚕️' 
+            },
+            { 
+                id: 2, 
+                name: 'Петров Алексей Сергеевич', 
+                specialty: 'surgeon', 
+                specialtyDisplay: t('appointment.surgeon'), 
+                experience: 22, 
+                rating: 4.9, 
+                reviews: 234, 
+                availability: 'busy', 
+                avatar: '👨‍⚕️' 
+            },
+            { 
+                id: 3, 
+                name: 'Сидорова Мария Ивановна', 
+                specialty: 'ophthalmologist', 
+                specialtyDisplay: t('appointment.ophthalmologist'), 
+                experience: 8, 
+                rating: 4.6, 
+                reviews: 89, 
+                availability: 'soon', 
+                avatar: '👩‍⚕️' 
+            },
+            { 
+                id: 4, 
+                name: 'Николаев Дмитрий Николаевич', 
+                specialty: 'therapist', 
+                specialtyDisplay: t('appointment.therapist'), 
+                experience: 12, 
+                rating: 4.7, 
+                reviews: 156, 
+                availability: 'next', 
+                avatar: '👨‍⚕️' 
+            },
+            { 
+                id: 5, 
+                name: 'Алексеева Анна Владимировна', 
+                specialty: 'diagnostician', 
+                specialtyDisplay: t('appointment.diagnostician'), 
+                experience: 5, 
+                rating: 4.5, 
+                reviews: 45, 
+                availability: 'available', 
+                avatar: '👩‍⚕️' 
+            }
         ];
         
+        /**
+         * Загрузка списка специалистов с фильтрацией
+         * @param {string} filterSpecialty - Фильтр по специальности
+         */
         function loadSpecialists(filterSpecialty = 'all') {
             if (!specialistsList) return;
             
@@ -1619,6 +1815,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 let availabilityText = '';
                 let availabilityClass = '';
                 
+                // Определение текста и класса в зависимости от доступности
                 switch(s.availability) {
                     case 'available':
                         availabilityText = t('appointment.available');
@@ -1644,7 +1841,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="specialist-info">
                             <h3>${s.name}</h3>
                             <div class="specialist-specialty">${s.specialtyDisplay}</div>
-                            <div class="specialist-experience"><i class="fas fa-briefcase"></i> ${t('appointment.experience').replace('{years}', s.experience)}</div>
+                            <div class="specialist-experience">
+                                <i class="fas fa-briefcase"></i> 
+                                ${t('appointment.experience').replace('{years}', s.experience)}
+                            </div>
                         </div>
                         <div class="availability-indicator ${availabilityClass}">
                             <i class="fas ${s.availability === 'available' ? 'fa-check-circle' : 
@@ -1664,6 +1864,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }).join('');
             
+            // Обработчики кнопок записи
             document.querySelectorAll('.btn-appointment').forEach(btn => {
                 btn.addEventListener('click', function(e) {
                     e.stopPropagation();
@@ -1674,6 +1875,10 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        /**
+         * Открытие модального окна записи к специалисту
+         * @param {Object} specialist - Данные специалиста
+         */
         function bookAppointment(specialist) {
             currentSpecialist = specialist;
             selectedTime = null;
@@ -1689,6 +1894,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }
             
+            // Генерация слотов времени
             if (timeSlots) {
                 const slots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
                 const busySlots = ['12:00', '13:30', '15:00'];
@@ -1699,6 +1905,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </button>
                 `).join('');
                 
+                // Обработчики выбора времени
                 document.querySelectorAll('.time-slot:not(.disabled)').forEach(slot => {
                     slot.addEventListener('click', function() {
                         document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
@@ -1711,6 +1918,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (modal) modal.classList.remove('hidden');
         }
         
+        /**
+         * Закрытие модального окна
+         */
         function closeModal() {
             if (modal) modal.classList.add('hidden');
             currentSpecialist = null;
@@ -1720,6 +1930,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
         if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
         
+        // Подтверждение записи
         if (confirmBtn) {
             confirmBtn.addEventListener('click', function() {
                 if (!selectedTime) {
@@ -1727,6 +1938,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
                 
+                // Показываем сообщение об успешной записи
                 const success = document.createElement('div');
                 success.className = 'appointment-success';
                 success.innerHTML = `
@@ -1746,10 +1958,12 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Закрытие модального окна при клике вне его
         window.addEventListener('click', function(e) {
             if (e.target === modal) closeModal();
         });
         
+        // Фильтр по специальности
         const specialtyFilter = document.getElementById('specialtyFilter');
         if (specialtyFilter) {
             specialtyFilter.addEventListener('change', function() {
@@ -1757,10 +1971,18 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Загружаем специалистов
         loadSpecialists();
     }
     
+    // ---------- БЛОГ С АВАТАРКАМИ ----------
+    
+    /**
+     * Инициализация страницы блога с аватарками
+     */
     function initBlog() {
+        console.log('Инициализация блога с аватарками');
+        
         const blogFeed = document.getElementById('blogFeed');
         const tabBtns = document.querySelectorAll('.tab-btn');
         const loadMoreBtn = document.getElementById('loadMoreBtn');
@@ -1777,22 +1999,20 @@ document.addEventListener('DOMContentLoaded', function() {
         let searchQuery = '';
         let sortBy = 'newest';
         
-        const articles = [
-            { id: 1, tab: 'life', titleKey: 'blog.article1.title', excerptKey: 'blog.article1.excerpt', image: 'https://images.unsplash.com/photo-1587613865763-4b8b0d19e8ab?w=400', date: '2025-03-15', views: 1245, likes: 87 },
-            { id: 2, tab: 'life', titleKey: 'blog.article2.title', excerptKey: 'blog.article2.excerpt', image: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400', date: '2025-03-12', views: 987, likes: 56 },
-            { id: 3, tab: 'life', titleKey: 'blog.article3.title', excerptKey: 'blog.article3.excerpt', image: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400', date: '2025-03-10', views: 2134, likes: 156 },
-            { id: 4, tab: 'professional', titleKey: 'blog.article4.title', excerptKey: 'blog.article4.excerpt', image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=400', date: '2025-03-14', views: 892, likes: 67 },
-            { id: 5, tab: 'professional', titleKey: 'blog.article5.title', excerptKey: 'blog.article5.excerpt', image: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?w=400', date: '2025-03-11', views: 745, likes: 45 }
-        ];
-        
+        /**
+         * Загрузка статей с фильтрацией и пагинацией
+         * @param {boolean} reset - Сбросить страницу
+         */
         function loadArticles(reset = true) {
             if (reset) {
                 page = 1;
                 if (blogFeed) blogFeed.innerHTML = '';
             }
             
+            // Фильтрация по вкладке
             let filtered = articles.filter(a => a.tab === currentTab);
             
+            // Поиск по тексту
             if (searchQuery) {
                 const query = searchQuery.toLowerCase();
                 filtered = filtered.filter(a => 
@@ -1801,6 +2021,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 );
             }
             
+            // Сортировка
             filtered.sort((a, b) => {
                 if (sortBy === 'newest') {
                     return new Date(b.date) - new Date(a.date);
@@ -1809,30 +2030,47 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
             
+            // Пагинация (по 3 статьи)
             const toShow = filtered.slice(0, page * 3);
             
             if (blogFeed) {
                 if (reset) blogFeed.innerHTML = '';
                 
                 toShow.forEach(article => {
-                    const date = new Date(article.date).toLocaleDateString('ru-RU');
+                    const author = authors[article.authorId];
+                    const date = new Date(article.date).toLocaleDateString('ru-RU', { 
+                        day: 'numeric', 
+                        month: 'long', 
+                        year: 'numeric' 
+                    });
+                    
                     const card = document.createElement('div');
                     card.className = 'article-card';
                     card.dataset.id = article.id;
+                    
+                    // Создаем инициалы для аватарки (если нет фото)
+                    const initials = author.name.split(' ').map(n => n[0]).join('');
+                    
                     card.innerHTML = `
                         <div class="article-image" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 100%), url('${article.image}')">
                             <span class="article-category ${article.tab}">${t(article.tab === 'life' ? 'blog.tab.life' : 'blog.tab.professional')}</span>
                         </div>
                         <div class="article-content">
-                            <div class="article-meta">
-                                <span><i class="fas fa-calendar"></i> ${date}</span>
-                                <span><i class="fas fa-eye"></i> ${article.views}</span>
+                            <div class="article-author">
+                                <img src="${author.avatar}" alt="${author.name}" class="author-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <div class="author-avatar" style="display: none; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">${initials}</div>
+                                <div class="author-info">
+                                    <span class="author-name">${author.name}</span>
+                                    <span class="author-date">${date}</span>
+                                </div>
                             </div>
                             <h3>${t(article.titleKey)}</h3>
                             <p class="article-excerpt">${t(article.excerptKey)}</p>
                             <div class="article-footer">
                                 <div class="article-stats">
+                                    <span><i class="fas fa-eye"></i> ${article.views}</span>
                                     <span><i class="fas fa-heart"></i> ${article.likes}</span>
+                                    <span><i class="fas fa-comment"></i> ${article.comments}</span>
                                 </div>
                                 <span class="read-more">${t('blog.readMore')} <i class="fas fa-arrow-right"></i></span>
                             </div>
@@ -1844,51 +2082,107 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             }
             
+            // Прячем кнопку "Загрузить еще", если статей больше нет
             if (loadMoreBtn) {
                 loadMoreBtn.style.display = toShow.length >= filtered.length ? 'none' : 'inline-block';
             }
         }
         
+        /**
+         * Открытие статьи в модальном окне с аватаркой автора
+         * @param {Object} article - Данные статьи
+         */
         function openArticle(article) {
+            const author = authors[article.authorId];
+            const initials = author.name.split(' ').map(n => n[0]).join('');
+            const date = new Date(article.date).toLocaleDateString('ru-RU', { 
+                day: 'numeric', 
+                month: 'long', 
+                year: 'numeric' 
+            });
+            
             if (articleTitle) articleTitle.textContent = t(article.titleKey);
+            
             if (articleContent) {
-                const date = new Date(article.date).toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' });
-                
                 articleContent.innerHTML = `
                     <div class="article-content-full">
+                        <!-- Блок с автором и аватаркой -->
+                        <div class="modal-author">
+                            <img src="${author.avatar}" alt="${author.name}" class="modal-author-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="modal-author-avatar" style="display: none; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">${initials}</div>
+                            <div class="modal-author-info">
+                                <span class="modal-author-name">${author.name}</span>
+                                <span class="modal-author-bio">${author.bio}</span>
+                                <div class="modal-author-stats">
+                                    <span><i class="fas fa-pen"></i> ${author.articles} статей</span>
+                                    <span><i class="fas fa-users"></i> ${author.followers} подписчиков</span>
+                                </div>
+                            </div>
+                        </div>
+                        
                         <div class="article-meta-large">
                             <span><i class="fas fa-calendar"></i> ${date}</span>
                             <span><i class="fas fa-eye"></i> ${article.views} ${t('blog.views')}</span>
+                            <span><i class="fas fa-heart"></i> ${article.likes}</span>
+                            <span><i class="fas fa-comment"></i> ${article.comments} комментариев</span>
                         </div>
+                        
                         <div class="article-image-large" style="background-image: url('${article.image}')"></div>
+                        
                         <div class="article-text">
                             <p>${t(article.excerptKey)}</p>
-                            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
-                            <h3>${t('blog.readMore')}</h3>
+                            <p>Полная статья будет доступна после публикации. Здесь будет подробное содержание статьи с медицинскими рекомендациями, исследованиями и практическими советами.</p>
+                            
+                            <h3>Основные рекомендации:</h3>
                             <ul>
-                                <li>${t('blog.article1.title')}</li>
-                                <li>${t('blog.article2.title')}</li>
-                                <li>${t('blog.article3.title')}</li>
+                                <li>Регулярно посещайте офтальмолога (раз в год)</li>
+                                <li>Делайте перерывы при работе за компьютером каждые 45 минут</li>
+                                <li>Используйте увлажняющие капли при сухости глаз</li>
+                                <li>Носите солнцезащитные очки с UV-фильтром</li>
+                                <li>Включите в рацион продукты, богатые витамином А и лютеином</li>
                             </ul>
+                            
+                            <blockquote>
+                                "Здоровье глаз зависит от нашего образа жизни на 70%. Правильное питание, режим труда и отдыха, а также своевременная диагностика помогут сохранить зрение на долгие годы."
+                            </blockquote>
                         </div>
+                        
+                        <div class="article-tags">
+                            <span class="article-tag">#здоровье</span>
+                            <span class="article-tag">#глаза</span>
+                            <span class="article-tag">#профилактика</span>
+                            <span class="article-tag">#советы</span>
+                        </div>
+                        
                         <div class="article-actions">
                             <button class="article-action-btn" onclick="event.stopPropagation(); this.classList.toggle('liked')">
                                 <i class="fas fa-heart"></i> ${article.likes}
                             </button>
                             <button class="article-action-btn" onclick="event.stopPropagation()">
+                                <i class="fas fa-comment"></i> Комментировать
+                            </button>
+                            <button class="article-action-btn" onclick="event.stopPropagation()">
                                 <i class="fas fa-share-alt"></i> ${t('blog.share')}
+                            </button>
+                            <button class="article-action-btn" onclick="event.stopPropagation()">
+                                <i class="fas fa-bookmark"></i> Сохранить
                             </button>
                         </div>
                     </div>
                 `;
             }
+            
             if (articleModal) articleModal.classList.remove('hidden');
         }
         
+        /**
+         * Закрытие модального окна статьи
+         */
         function closeArticleModal() {
             if (articleModal) articleModal.classList.add('hidden');
         }
         
+        // Обработчики вкладок
         if (tabBtns.length) {
             tabBtns.forEach(btn => {
                 btn.addEventListener('click', function() {
@@ -1900,6 +2194,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Кнопка "Загрузить еще"
         if (loadMoreBtn) {
             loadMoreBtn.addEventListener('click', function() {
                 page++;
@@ -1907,6 +2202,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Поиск
         if (blogSearch) {
             blogSearch.addEventListener('input', function() {
                 searchQuery = this.value;
@@ -1914,6 +2210,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
         
+        // Сортировка
         if (blogSort) {
             blogSort.addEventListener('change', function() {
                 sortBy = this.value;
@@ -1928,28 +2225,57 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.target === articleModal) closeArticleModal();
         });
         
+        // Загружаем статьи
         loadArticles(true);
     }
     
+    // ---------- МОДЕРАЦИЯ (ДЛЯ ХИРУРГА) С ДЕТАЛЬНЫМ ЧЕК-ЛИСТОМ ----------
+    
+    /**
+     * Инициализация страницы модерации с детальным чек-листом
+     */
     function initSurgeon() {
+        console.log('Инициализация модерации с детальным чек-листом');
+        
         const moderationList = document.getElementById('moderationList');
         const statusFilter = document.getElementById('moderationStatus');
         
         if (!moderationList) return;
         
+        /**
+         * Загрузка списка заявок на модерацию
+         * @param {string} status - Фильтр по статусу
+         */
         function loadModeration(status = 'all') {
-            let filtered = patients.filter(p => p.status !== 'green' || status === 'all');
+            let filtered = patients;
             
             if (status === 'pending') {
                 filtered = patients.filter(p => p.status === 'yellow');
             } else if (status === 'approved') {
                 filtered = patients.filter(p => p.status === 'green');
+            } else if (status === 'rejected') {
+                // Для демо просто показываем пустой результат
+                filtered = [];
             }
             
             if (filtered.length === 0) {
                 moderationList.innerHTML = '<p class="no-patients">' + t('dashboard.no.patients') + '</p>';
                 return;
             }
+            
+            // Список анализов для отображения в модерации
+            const testKeys = [
+                { id: 'blood', nameKey: 'checklist.test.blood' },
+                { id: 'biochemistry', nameKey: 'checklist.test.biochemistry' },
+                { id: 'coagulogram', nameKey: 'checklist.test.coagulogram' },
+                { id: 'ecg', nameKey: 'checklist.test.ecg' },
+                { id: 'fluorography', nameKey: 'checklist.test.fluorography' },
+                { id: 'therapist', nameKey: 'checklist.test.therapist' },
+                { id: 'hbs', nameKey: 'checklist.test.hbs' },
+                { id: 'biometry', nameKey: 'checklist.test.biometry' },
+                { id: 'keratotopography', nameKey: 'checklist.test.keratotopography' },
+                { id: 'ultrasound', nameKey: 'checklist.test.ultrasound' }
+            ];
             
             moderationList.innerHTML = filtered.map(patient => {
                 const totalTests = Object.keys(patient.checklist).length;
@@ -1962,10 +2288,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (patient.status === 'green') {
                     statusClass = 'approved';
                     statusText = t('surgeon.filter.approved');
-                } else if (patient.status === 'yellow' && completedTests > 0) {
-                    statusClass = 'pending';
-                    statusText = t('surgeon.filter.pending');
                 }
+                
+                // Генерация списка анализов для этого пациента
+                const testsHtml = testKeys.map(test => {
+                    const isCompleted = patient.checklist[test.id] || false;
+                    return `
+                        <div class="moderation-test-item ${isCompleted ? 'completed' : 'pending'}">
+                            <i class="fas ${isCompleted ? 'fa-check-circle' : 'fa-hourglass-half'}"></i>
+                            <span>${t(test.nameKey)}</span>
+                        </div>
+                    `;
+                }).join('');
                 
                 return `
                     <div class="moderation-card" data-id="${patient.id}">
@@ -1987,6 +2321,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <span class="value">${patient.lastVisit}</span>
                             </div>
                         </div>
+                        
                         <div class="moderation-progress">
                             <div class="progress-label">
                                 <span>${t('surgeon.checklist')}</span>
@@ -1996,6 +2331,15 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="progress-bar" style="width: ${percent}%; height: 100%; background: #667eea; border-radius: 4px;"></div>
                             </div>
                         </div>
+                        
+                        <!-- Детальный чек-лист анализов -->
+                        <div class="moderation-tests">
+                            <h4>📋 Выполненные/ожидаемые анализы:</h4>
+                            <div class="moderation-tests-grid">
+                                ${testsHtml}
+                            </div>
+                        </div>
+                        
                         <div class="moderation-actions">
                             <button class="btn-secondary view-btn" data-id="${patient.id}">${t('surgeon.view')}</button>
                             ${patient.status !== 'green' ? `
@@ -2007,6 +2351,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 `;
             }).join('');
             
+            // Обработчики кнопок
             document.querySelectorAll('.view-btn').forEach(btn => {
                 btn.addEventListener('click', function() {
                     const id = parseInt(this.dataset.id);
@@ -2051,12 +2396,21 @@ document.addEventListener('DOMContentLoaded', function() {
         loadModeration();
     }
     
+    // ---------- ПРОСМОТР СТАТУСА ПАЦИЕНТА ----------
+    
+    /**
+     * Инициализация страницы просмотра статуса пациента
+     */
     function initPatientView() {
+        console.log('Инициализация страницы пациента');
+        
         const testsList = document.getElementById('testsList');
         
+        // Для демо показываем первого пациента
         const patient = patients[0];
         if (!patient) return;
         
+        // Обновляем статус шагов
         const totalTests = Object.keys(patient.checklist).length;
         const completedTests = Object.values(patient.checklist).filter(v => v).length;
         
@@ -2068,6 +2422,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         
+        // Если все анализы выполнены, активируем следующий шаг
         if (completedTests === totalTests) {
             const step3 = document.getElementById('step3');
             if (step3) {
@@ -2079,6 +2434,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         
+        // Список анализов
         if (testsList) {
             const tests = [
                 { name: t('checklist.test.blood'), key: 'blood' },
@@ -2107,9 +2463,16 @@ document.addEventListener('DOMContentLoaded', function() {
             }).join('');
         }
     }
+ 
+    // ========== 8. СИНХРОНИЗАЦИЯ ==========
     
+    /**
+     * Обновление статуса онлайн/офлайн
+     */
     function updateOnlineStatus() {
         isOnline = navigator.onLine;
+        const offlineStatus = document.getElementById('offlineStatus');
+        
         if (offlineStatus) {
             if (isOnline) {
                 offlineStatus.innerHTML = '<i class="fas fa-wifi"></i><span>' + t('status.online.active') + '</span>';
@@ -2120,8 +2483,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     }
-    
+ 
+    /**
+     * Обновление бейджа синхронизации
+     */
     function updateSyncBadge() {
+        const syncBadge = document.getElementById('syncBadge');
+        
         if (syncBadge) {
             if (syncQueue.length > 0) {
                 syncBadge.textContent = syncQueue.length;
@@ -2143,7 +2511,10 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     }
-    
+ 
+    /**
+     * Синхронизация данных с сервером
+     */
     function syncData() {
         if (!isOnline) {
             showNotification(t('status.online'), 'error');
@@ -2152,6 +2523,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         showNotification(t('notification.syncing'), 'info');
         
+        // Имитация синхронизации
         setTimeout(() => {
             syncQueue = [];
             updateSyncBadge();
@@ -2159,7 +2531,14 @@ document.addEventListener('DOMContentLoaded', function() {
             speakText(t('notification.sync.complete'));
         }, 2000);
     }
+ 
+    // ========== 9. УВЕДОМЛЕНИЯ ==========
     
+    /**
+     * Показ всплывающего уведомления
+     * @param {string} message - Текст уведомления
+     * @param {string} type - Тип уведомления (success, error, info)
+     */
     function showNotification(message, type = 'info') {
         const notification = document.createElement('div');
         notification.style.cssText = `
@@ -2185,4 +2564,290 @@ document.addEventListener('DOMContentLoaded', function() {
             }, 300);
         }, 3000);
     }
+ 
+    // ========== 10. ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ ==========
+    
+    function initApp() {
+        console.log('Инициализация EyeRoute приложения');
+        
+        // === НАСТРОЙКА ЯЗЫКОВОГО МЕНЮ ===
+        if (langBtn) {
+            langBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                langDropdown.classList.toggle('hidden');
+                if (accessibilityDropdown) accessibilityDropdown.classList.add('hidden');
+            });
+        }
+        
+        // Обработчики выбора языка
+        langOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                const lang = this.dataset.lang;
+                changeLanguage(lang);
+                langDropdown.classList.add('hidden');
+                
+                // Обновляем активный класс
+                langOptions.forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Обновляем текст на кнопке
+                if (langCurrent) {
+                    langCurrent.textContent = lang === 'ru' ? 'РУ' : lang === 'sah' ? 'САХ' : 'EN';
+                }
+            });
+        });
+        
+        // === НАСТРОЙКА МЕНЮ ДОСТУПНОСТИ ===
+        if (visionBtn) {
+            visionBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                accessibilityDropdown.classList.toggle('hidden');
+                if (langDropdown) langDropdown.classList.add('hidden');
+            });
+        }
+        
+        // Закрытие выпадающих меню при клике вне их
+        document.addEventListener('click', function(e) {
+            if (langDropdown && !langDropdown.contains(e.target) && !langBtn.contains(e.target)) {
+                langDropdown.classList.add('hidden');
+            }
+            if (accessibilityDropdown && !accessibilityDropdown.contains(e.target) && !visionBtn.contains(e.target)) {
+                accessibilityDropdown.classList.add('hidden');
+            }
+            if (supportWindow && !supportWindow.contains(e.target) && !supportBtn.contains(e.target) && !supportWindow.classList.contains('hidden')) {
+                supportWindow.classList.add('hidden');
+            }
+        });
+        
+        // === НАСТРОЙКИ ДОСТУПНОСТИ ===
+        
+        // Высокий контраст
+        if (highContrastToggle) {
+            highContrastToggle.addEventListener('change', function() {
+                document.body.classList.toggle('high-contrast', this.checked);
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Крупный текст
+        if (largeTextToggle) {
+            largeTextToggle.addEventListener('change', function() {
+                document.body.classList.toggle('large-text', this.checked);
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Режим для дальтоников
+        if (daltonismToggle) {
+            daltonismToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    document.body.classList.add('protanopia');
+                    document.body.classList.remove('deuteranopia', 'tritanopia');
+                } else {
+                    document.body.classList.remove('protanopia', 'deuteranopia', 'tritanopia');
+                }
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Озвучивание
+        if (voiceoverToggle) {
+            voiceoverToggle.addEventListener('change', function() {
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Пресеты для дальтоников
+        if (protanopiaPreset) {
+            protanopiaPreset.addEventListener('click', function() {
+                document.body.classList.add('protanopia');
+                document.body.classList.remove('deuteranopia', 'tritanopia');
+                if (daltonismToggle) daltonismToggle.checked = true;
+                saveAccessibilitySettings();
+            });
+        }
+        
+        if (deuteranopiaPreset) {
+            deuteranopiaPreset.addEventListener('click', function() {
+                document.body.classList.add('deuteranopia');
+                document.body.classList.remove('protanopia', 'tritanopia');
+                if (daltonismToggle) daltonismToggle.checked = true;
+                saveAccessibilitySettings();
+            });
+        }
+        
+        if (tritanopiaPreset) {
+            tritanopiaPreset.addEventListener('click', function() {
+                document.body.classList.add('tritanopia');
+                document.body.classList.remove('protanopia', 'deuteranopia');
+                if (daltonismToggle) daltonismToggle.checked = true;
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Сброс настроек доступности
+        if (resetAccessibility) {
+            resetAccessibility.addEventListener('click', function() {
+                document.body.classList.remove('high-contrast', 'large-text', 'protanopia', 'deuteranopia', 'tritanopia');
+                
+                if (highContrastToggle) highContrastToggle.checked = false;
+                if (largeTextToggle) largeTextToggle.checked = false;
+                if (daltonismToggle) daltonismToggle.checked = false;
+                if (voiceoverToggle) voiceoverToggle.checked = false;
+                
+                saveAccessibilitySettings();
+            });
+        }
+        
+        // Загружаем сохраненные настройки
+        loadAccessibilitySettings();
+        
+        // === ОБРАБОТЧИКИ РОЛЕЙ ===
+        roleButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                roleButtons.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentRole = this.dataset.role;
+            });
+        });
+        
+        // === ВХОД В СИСТЕМУ ===
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            authScreen.classList.add('hidden');
+            mainApp.classList.remove('hidden');
+            
+            updateRoleInterface();
+            loadPage('dashboard');
+            
+            showNotification(t('notification.welcome'), 'success');
+            speakText(t('notification.welcome'));
+        });
+        
+        // === ВЫХОД ИЗ СИСТЕМЫ ===
+        logoutBtn.addEventListener('click', function() {
+            mainApp.classList.add('hidden');
+            authScreen.classList.remove('hidden');
+        });
+        
+        // === НАВИГАЦИЯ ПО МЕНЮ ===
+        navItems.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                
+                // Проверка доступа к странице
+                if (!isPageAccessible(page, currentRole)) {
+                    showNotification(t('notification.page.unavailable'), 'error');
+                    return;
+                }
+                
+                navItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                loadPage(page);
+            });
+        });
+        
+        // === СИНХРОНИЗАЦИЯ ===
+        syncBtn.addEventListener('click', function() {
+            if (syncQueue.length > 0) {
+                syncData();
+            } else {
+                showNotification(t('notification.no.data'), 'info');
+            }
+        });
+        
+        // === ОНЛАЙН/ОФЛАЙН СТАТУС ===
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+        
+        // === ВИДЖЕТ ПОДДЕРЖКИ ===
+        if (supportBtn) {
+            supportBtn.addEventListener('click', function() {
+                supportWindow.classList.toggle('hidden');
+            });
+        }
+        
+        if (closeSupportBtn) {
+            closeSupportBtn.addEventListener('click', function() {
+                supportWindow.classList.add('hidden');
+            });
+        }
+        
+        // Отправка сообщения в поддержку
+        if (sendSupportMsg) {
+            sendSupportMsg.addEventListener('click', sendSupportMessage);
+        }
+        
+        if (supportInput) {
+            supportInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendSupportMessage();
+                }
+            });
+        }
+        
+        /**
+         * Функция отправки сообщения в чат поддержки
+         */
+        function sendSupportMessage() {
+            const message = supportInput.value.trim();
+            if (message) {
+                // Добавляем сообщение пользователя
+                const userMsg = document.createElement('div');
+                userMsg.className = 'message user';
+                userMsg.innerHTML = `
+                    <div class="message-text">${message}</div>
+                    <div class="message-time">${getCurrentTime()}</div>
+                `;
+                supportMessages.appendChild(userMsg);
+                
+                supportInput.value = '';
+                supportMessages.scrollTop = supportMessages.scrollHeight;
+                
+                // Имитация ответа от поддержки через 1 секунду
+                setTimeout(() => {
+                    const supportReply = document.createElement('div');
+                    supportReply.className = 'message support';
+                    supportReply.innerHTML = `
+                        <div class="message-text">${t('support.welcome')}</div>
+                        <div class="message-time">${getCurrentTime()}</div>
+                    `;
+                    supportMessages.appendChild(supportReply);
+                    supportMessages.scrollTop = supportMessages.scrollHeight;
+                }, 1000);
+            }
+        }
+        
+        // Добавляем SVG фильтры для дальтоников
+        addColorBlindFilters();
+        
+        // Применяем кастомные стили для всех select элементов (фикс стрелок)
+        fixSelectStyles();
+        
+        console.log('Приложение полностью инициализировано');
+    }
+    
+    /**
+     * Функция для применения кастомных стилей ко всем select элементам
+     * Это исправляет проблему с квадратными стрелками
+     */
+    function fixSelectStyles() {
+        // Добавляем класс ко всем select элементам, если его нет
+        document.querySelectorAll('select:not(.filter-select)').forEach(select => {
+            // Если это не модальное окно с определенными стилями
+            if (!select.closest('.modal')) {
+                select.classList.add('filter-select');
+            }
+        });
+        
+        // Для select в модальных окнах тоже применяем стили
+        document.querySelectorAll('.modal select').forEach(select => {
+            select.classList.add('filter-select');
+        });
+    }
+ 
+    // ========== ЗАПУСК ПРИЛОЖЕНИЯ ==========
+    initApp();
 });

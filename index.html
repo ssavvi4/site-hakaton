@@ -3,29 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Окулус-Фельдшер · Кликабельный прототип</title>
-    <!-- Font Awesome 6 -->
+    <title>EyeRoute · Офтальмологическая информационная система</title>
+    <!-- Font Awesome 6 для иконок -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Подключаем внешний CSS файл -->
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <!-- ЭКРАН АВТОРИЗАЦИИ -->
+    <!-- ========== ЭКРАН АВТОРИЗАЦИИ ========== -->
     <div class="auth-screen" id="authScreen">
         <div class="auth-card">
             <div class="auth-logo">
-                <i class="fas fa-eye"></i>
-                <span>Окулус<span class="highlight">Фельдшер</span></span>
+                <!-- ЗАГЛУШКА ДЛЯ ЛОГОТИПА: замените src на путь к вашему логотипу -->
+                <img src="images/logo.jpg" alt="EyeRoute Logo" class="logo-image" style="height: 75px; width: auto; margin-right: 10px;">
+                <span>Eye<span class="highlight">Route</span></span>
             </div>
-            <h2 data-i18n="login.title">Вход в систему подготовки</h2>
+            <h2 data-i18n="login.title">Вход в систему EyeRoute</h2>
+            
             <div class="role-selector">
                 <button class="role-btn active" data-role="feldsher" data-i18n="login.role.feldsher">Районный офтальмолог</button>
                 <button class="role-btn" data-role="surgeon" data-i18n="login.role.surgeon">Хирург (куратор)</button>
                 <button class="role-btn" data-role="patient" data-i18n="login.role.patient">Пациент</button>
             </div>
+            
             <form id="loginForm" class="auth-form">
                 <div class="form-group">
                     <label data-i18n="login.username">Логин</label>
-                    <input type="text" id="username" placeholder="Введите логин" value="feldsher.ivanov">
+                    <input type="text" id="username" placeholder="Введите логин" value="doctor.eyeroute">
                 </div>
                 <div class="form-group">
                     <label data-i18n="login.password">Пароль</label>
@@ -37,22 +41,22 @@
         </div>
     </div>
  
-    <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+    <!-- ========== ОСНОВНОЕ ПРИЛОЖЕНИЕ ========== -->
     <div class="main-app hidden" id="mainApp">
-        <!-- Шапка -->
         <header class="main-header">
             <div class="header-left">
                 <div class="logo-small">
-                    <i class="fas fa-eye"></i>
-                    <span data-i18n="app.title">Окулус-Фельдшер</span>
+                    <!-- ЗАГЛУШКА ДЛЯ ЛОГОТИПА В ШАПКЕ -->
+                    <img src="images/logo.jpg" alt="EyeRoute Logo" class="logo-image-small" style="height: 65px; width: auto; margin-right: 8px;">
+                    <span data-i18n="app.title">EyeRoute</span>
                 </div>
                 <div class="role-indicator" id="roleIndicator">
                     <i class="fas fa-user-md"></i>
-                    <span>Районный офтальмолог</span>
+                    <span data-i18n="login.role.feldsher">Районный офтальмолог</span>
                 </div>
             </div>
+            
             <div class="header-right">
-                <!-- КНОПКА ЯЗЫКА -->
                 <div class="language-selector">
                     <button class="lang-btn" id="langBtn" title="Выберите язык">
                         <i class="fas fa-globe"></i>
@@ -74,7 +78,6 @@
                     </div>
                 </div>
                 
-                <!-- КНОПКА ДОСТУПНОСТИ -->
                 <div class="accessibility-menu">
                     <button class="vision-btn" id="visionBtn" title="Настройки доступности">
                         <i class="fas fa-universal-access"></i>
@@ -129,7 +132,6 @@
                     </div>
                 </div>
                 
-                <!-- КНОПКИ УПРАВЛЕНИЯ -->
                 <button class="sync-btn" id="syncBtn" title="Синхронизировать">
                     <i class="fas fa-sync"></i>
                     <span class="sync-badge hidden" id="syncBadge">0</span>
@@ -140,9 +142,7 @@
             </div>
         </header>
  
-        <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
         <div class="app-layout">
-            <!-- Боковое меню -->
             <aside class="sidebar">
                 <nav class="sidebar-nav">
                     <a href="#" class="nav-item active" data-page="dashboard">
@@ -152,10 +152,6 @@
                     <a href="#" class="nav-item" data-page="checklist">
                         <i class="fas fa-clipboard-list"></i>
                         <span data-i18n="nav.checklist">Чек-лист</span>
-                    </a>
-                    <a href="#" class="nav-item" data-page="iol-calc">
-                        <i class="fas fa-calculator"></i>
-                        <span data-i18n="nav.iol">Калькулятор ИОЛ</span>
                     </a>
                     <a href="#" class="nav-item" data-page="uploads">
                         <i class="fas fa-images"></i>
@@ -184,14 +180,13 @@
                 </div>
             </aside>
  
-            <!-- Контент -->
             <main class="content" id="content"></main>
         </div>
     </div>
  
-    <!-- ШАБЛОНЫ СТРАНИЦ -->
+    <!-- ========== ШАБЛОНЫ СТРАНИЦ ========== -->
     
-    <!-- Дашборд -->
+    <!-- ШАБЛОН ДАШБОРДА -->
     <template id="dashboard-template">
         <div class="page dashboard-page">
             <div class="page-header">
@@ -233,7 +228,7 @@
         </div>
     </template>
  
-    <!-- Чек-лист -->
+    <!-- ШАБЛОН ЧЕК-ЛИСТА -->
     <template id="checklist-template">
         <div class="page checklist-page">
             <div class="page-header">
@@ -294,60 +289,44 @@
                 <i class="fas fa-info-circle"></i>
                 <span data-i18n="checklist.note">После сохранения пациент получит уведомление о необходимых анализах</span>
             </div>
-        </div>
-    </template>
- 
-    <!-- Калькулятор ИОЛ -->
-    <template id="iolcalc-template">
-        <div class="page iol-page">
-            <h1 data-i18n="iol.title">Калькулятор ИОЛ</h1>
-            <div class="iol-container">
-                <div class="iol-inputs">
-                    <h3 data-i18n="iol.eyeParams">Параметры глаза</h3>
-                    <div class="form-group">
-                        <label>K1 (D)</label>
-                        <input type="number" step="0.01" id="k1" value="43.5">
+                        <!-- Калькулятор ИОЛ -->
+            <div class="iol-calculator">
+                <h3><i class="fas fa-calculator"></i> Калькулятор ИОЛ</h3>
+                <div class="iol-form">
+                    <div class="iol-input-group">
+                        <label for="iolK1">K1 (D)</label>
+                        <input type="number" id="iolK1" step="0.01" placeholder="43.50" value="43.50">
                     </div>
-                    <div class="form-group">
-                        <label>K2 (D)</label>
-                        <input type="number" step="0.01" id="k2" value="44.2">
+                    <div class="iol-input-group">
+                        <label for="iolK2">K2 (D)</label>
+                        <input type="number" id="iolK2" step="0.01" placeholder="44.50" value="44.50">
                     </div>
-                    <div class="form-group">
-                        <label>ACD (мм)</label>
-                        <input type="number" step="0.01" id="acd" value="3.2">
+                    <div class="iol-input-group">
+                        <label for="iolAxial">AL (мм)</label>
+                        <input type="number" id="iolAxial" step="0.01" placeholder="23.50" value="23.50">
                     </div>
-                    <div class="form-group">
-                        <label data-i18n="iol.axial">Осевая длина (мм)</label>
-                        <input type="number" step="0.01" id="axial" value="23.5">
+                    <div class="iol-input-group">
+                        <label for="iolAconst">A-const</label>
+                        <input type="number" id="iolAconst" step="0.1" placeholder="118.5" value="118.5">
                     </div>
-                    <div class="form-group">
-                        <label data-i18n="iol.target">Целевая рефракция (D)</label>
-                        <input type="number" step="0.25" id="target" value="0.0">
-                    </div>
-                    <div class="form-group">
-                        <label data-i18n="iol.formula">Формула расчета</label>
-                        <select id="iolFormula" class="formula-select">
-                            <option value="srkt">SRK/T</option>
-                            <option value="holladay">Holladay 2</option>
-                            <option value="haigis">Haigis</option>
-                            <option value="barrett">Barrett Universal II</option>
-                        </select>
-                    </div>
-                    <button class="btn-primary" id="calcIOL" data-i18n="iol.calculate">Рассчитать</button>
                 </div>
+                <button class="btn-primary" id="calculateIOL" style="width: 100%;">
+                    <i class="fas fa-calculator"></i> Рассчитать ИОЛ
+                </button>
                 <div class="iol-results" id="iolResults">
-                    <h3 data-i18n="iol.results">Результаты расчета</h3>
-                    <div class="iol-chart" id="iolChart"></div>
+                    <!-- Результаты будут показаны здесь -->
+                    <div style="display: grid; grid-template-columns: repeat(2,1fr); gap:10px;">
+                        <div class="iol-result-card"><div class="formula-name">SRK/T</div><div class="iol-power">21.50 D</div><div class="prediction">±1.0 D</div></div>
+                        <div class="iol-result-card recommended"><div class="formula-name">Holladay 1</div><div class="iol-power">21.75 D</div><div class="prediction">±0.75 D</div></div>
+                        <div class="iol-result-card"><div class="formula-name">Hoffer Q</div><div class="iol-power">22.00 D</div><div class="prediction">±0.5 D</div></div>
+                        <div class="iol-result-card"><div class="formula-name">Haigis</div><div class="iol-power">21.25 D</div><div class="prediction">±0.25 D</div></div>
+                    </div>
                 </div>
-            </div>
-            <div class="iol-info">
-                <i class="fas fa-info-circle"></i>
-                <span data-i18n="iol.info">Рекомендуемая ИОЛ выделена зеленым цветом</span>
             </div>
         </div>
     </template>
  
-    <!-- Загрузка файлов -->
+    <!-- ШАБЛОН ЗАГРУЗКИ ФАЙЛОВ -->
     <template id="uploads-template">
         <div class="page uploads-page">
             <h1 data-i18n="uploads.title">Загрузка исследований</h1>
@@ -363,7 +342,7 @@
         </div>
     </template>
  
-    <!-- Запись на прием -->
+    <!-- ШАБЛОН ЗАПИСИ НА ПРИЕМ -->
     <template id="appointment-template">
         <div class="page appointment-page">
             <div class="page-header">
@@ -418,7 +397,7 @@
         </div>
     </template>
  
-    <!-- Блог/Новости -->
+    <!-- ШАБЛОН БЛОГА -->
     <template id="blog-template">
         <div class="page blog-page">
             <div class="page-header">
@@ -461,7 +440,7 @@
         </div>
     </template>
  
-    <!-- Модерация -->
+    <!-- ШАБЛОН МОДЕРАЦИИ -->
     <template id="surgeon-template">
         <div class="page surgeon-page">
             <h1 data-i18n="surgeon.title">Модерация пациентов</h1>
@@ -477,15 +456,15 @@
         </div>
     </template>
  
-    <!-- Просмотр пациента -->
+    <!-- ШАБЛОН ПРОСМОТРА СТАТУСА ПАЦИЕНТА -->
     <template id="patient-view-template">
         <div class="page patient-page">
             <h1 data-i18n="patient.title">Статус подготовки к операции</h1>
             <div class="patient-status-card">
                 <div class="patient-info-summary">
                     <h2>Иванов Иван Иванович</h2>
-                    <p><i class="fas fa-id-card"></i> СНИЛС: 123-456-789 00</p>
-                    <p><i class="fas fa-calendar-alt"></i> Дата рождения: 15.03.1960 (65 лет)</p>
+                    <p><i class="fas fa-id-card"></i> <span data-i18n="checklist.snils">СНИЛС</span>: 123-456-789 00</p>
+                    <p><i class="fas fa-calendar-alt"></i> <span data-i18n="checklist.birthDate">Дата рождения</span>: 15.03.1960 (65 лет)</p>
                 </div>
                 
                 <div class="status-steps">
@@ -532,17 +511,16 @@
         </div>
     </template>
  
-    <!-- ВИДЖЕТ ПОДДЕРЖКИ -->
+    <!-- ========== ВИДЖЕТ ПОДДЕРЖКИ ========== -->
     <div class="support-widget">
-        <button class="support-button" id="supportBtn" title="Служба поддержки">
+        <button class="support-button" id="supportBtn" title="Служба поддержки EyeRoute">
             <i class="fas fa-headset"></i>
         </button>
     </div>
     
-    <!-- Окно поддержки -->
     <div class="support-window hidden" id="supportWindow">
         <div class="support-header">
-            <h3 data-i18n="support.title">Служба поддержки</h3>
+            <h3 data-i18n="support.title">Служба поддержки EyeRoute</h3>
             <button class="close-support" id="closeSupportBtn">&times;</button>
         </div>
         <div class="support-body">
@@ -559,10 +537,11 @@
         </div>
         <div class="support-footer">
             <a href="tel:+78001234567"><i class="fas fa-phone"></i> 8-800-123-45-67</a>
-            <a href="mailto:support@oculus.ru"><i class="fas fa-envelope"></i> support@oculus.ru</a>
+            <a href="mailto:info@eyeroute.ru"><i class="fas fa-envelope"></i> info@eyeroute.ru</a>
         </div>
     </div>
  
+    <!-- Подключаем JavaScript файл -->
     <script src="js/javascript.js"></script>
 </body>
 </html>
